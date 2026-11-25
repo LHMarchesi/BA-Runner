@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.bunker26.party": "https://github.com/LHMarchesi/Party-TournamentSystem-BUNKER26.git?path=/com.bunker26.party",
+    "com.bunker26.party": "file:C:/Users/LHM/Downloads/Bunker26.Party-v0.5.0-dev-baseline/Bunker26.Party-v0.5.0-dev",
     "com.unity.2d.animation": "13.0.4",
     "com.unity.2d.aseprite": "3.0.1",
     "com.unity.2d.psdimporter": "12.0.1",
