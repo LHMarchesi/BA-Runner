@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleConfig
   prefab: {fileID: 7502237706231732570, guid: e7479db8dbafd434587a4df2c0af2e61, type: 3}
   defaultPoolSize: 10
-  despawnXThreshold: -3000
+  despawnXThreshold: -4500
   spawnSide: 0

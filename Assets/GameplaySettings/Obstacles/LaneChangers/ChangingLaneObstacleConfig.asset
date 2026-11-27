@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChangingLaneObstacleConfig
   prefab: {fileID: 7502237706231732570, guid: 529cf7d9b580b1042a968edf8670d96a, type: 3}
   defaultPoolSize: 10
-  despawnXThreshold: -3000
+  despawnXThreshold: -4500
   spawnSide: 0
   changeDirection: 1
   changeDistance: 1500

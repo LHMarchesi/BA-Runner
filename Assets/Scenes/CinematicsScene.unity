@@ -2081,7 +2081,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &316924769
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2293,6 +2293,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BARunner.Survival.BARunnerProfileStatisticsView
   profileScreen: {fileID: 0}
   sectionTitle: BA RUNNER - SURVIVAL
+  expandStatsTextToFit: 1
 --- !u!1 &317887194
 GameObject:
   m_ObjectHideFlags: 0
@@ -3893,10 +3894,10 @@ RectTransform:
   - {fileID: 1949848610}
   m_Father: {fileID: 1912520060}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 0}
-  m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -118, y: 27}
-  m_SizeDelta: {x: 160, y: 30}
+  m_AnchorMin: {x: 0.78769755, y: 0.075}
+  m_AnchorMax: {x: 0.97452825, y: 0.15100001}
+  m_AnchoredPosition: {x: 2, y: 0}
+  m_SizeDelta: {x: -236, y: -45}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &597765524
 MonoBehaviour:
@@ -4925,7 +4926,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 12}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &767534789
 MonoBehaviour:
@@ -9960,7 +9961,7 @@ MonoBehaviour:
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -11341,7 +11342,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 16}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1765310341
 MonoBehaviour:

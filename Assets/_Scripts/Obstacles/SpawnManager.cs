@@ -7,12 +7,16 @@ public class SpawnManager : MonoBehaviour
     [SerializeField] private Transform[] frontLanes;
     [SerializeField] private Transform[] rearLanes;
 
-    [SerializeField] WorldSpeed worldSpeed;
-    
+    [Header("Systems")]
+    [SerializeField] private WorldSpeed worldSpeed;
+
+    [Header("Lane GameObject Layer")]
+    [SerializeField] private bool inheritLaneLayer = true;
+    [SerializeField] private bool applyLayerToObstacleChildren = true;
+
     private WaveConfig currentWaveConfig;
     private MultiTypePool pool;
     private Coroutine spawnCoroutine;
-
     private int sequentialPatternIndex;
 
     private EventBinding<OnLevelStartEvent> onLevelStart;
@@ -20,8 +24,18 @@ public class SpawnManager : MonoBehaviour
     private EventBinding<OnRoadStageChanged> onStageChanged;
     private EventBinding<OnRoadSectionChanged> onSectionChanged;
 
-    [SerializeField]
-    private bool listenToGlobalEvents = true;
+    [SerializeField] private bool listenToGlobalEvents = true;
+
+    private void Awake()
+    {
+        pool = GetComponent<MultiTypePool>();
+
+        if (pool == null)
+        {
+            Debug.LogError("[SpawnManager] MultiTypePool component is missing.", this);
+        }
+    }
+
     private void OnEnable()
     {
         if (!listenToGlobalEvents)
@@ -38,7 +52,16 @@ public class SpawnManager : MonoBehaviour
         EventBus<OnRoadStageChanged>.Register(onStageChanged);
     }
 
-    // ── Handlers de evento ──────────────────────────────────────────────
+    private void Start()
+    {
+        StopSpawning();
+        sequentialPatternIndex = 0;
+        StartSpawning();
+    }
+
+    // =========================================================
+    // EVENT HANDLERS
+    // =========================================================
 
     private void HandleLevelStart(OnLevelStartEvent e)
     {
@@ -47,19 +70,16 @@ public class SpawnManager : MonoBehaviour
         StartSpawning();
     }
 
-    private void Start()
-    {
-        StopSpawning();
-        sequentialPatternIndex = 0;
-        StartSpawning();
-    }
-
-
     private void HandleRoadSectionChanged(OnRoadSectionChanged e)
     {
+        if (e.roadSection == null || e.roadSection.waveConfig == null || e.roadSection.waveConfig.Length == 0)
+        {
+            Debug.LogWarning("[SpawnManager] Road section has no wave configuration.", this);
+            return;
+        }
+
         sequentialPatternIndex = 0;
         currentWaveConfig = e.roadSection.waveConfig[0];
-
         Prewarm(currentWaveConfig);
     }
 
@@ -75,44 +95,45 @@ public class SpawnManager : MonoBehaviour
         StopSpawning();
     }
 
-    private void Awake()
-    {
-        pool = GetComponent<MultiTypePool>();
-    }
-
-    // ── Prewarming ──────────────────────────────────────────────────────
+    // =========================================================
+    // PREWARM
+    // =========================================================
 
     private void Prewarm(WaveConfig waveConfig)
     {
-        if (waveConfig == null)
+        if (waveConfig == null || waveConfig.patterns == null || pool == null)
             return;
 
-        foreach (var pattern in waveConfig.patterns)
+        foreach (SpawnPattern pattern in waveConfig.patterns)
         {
-            if (pattern == null)
+            if (pattern == null || pattern.spawns == null)
                 continue;
 
-            foreach (var entry in pattern.spawns)
+            foreach (SpawnPattern.SpawnEntry entry in pattern.spawns)
             {
                 if (entry.obstacleConfig != null)
-                {
-                    pool.Prewarm(
-                        entry.obstacleConfig,
-                        worldSpeed);
-                }
+                    pool.Prewarm(entry.obstacleConfig, worldSpeed);
             }
         }
     }
 
-    // ── Spawn loop ──────────────────────────────────────────────────────
+    // =========================================================
+    // SPAWN LOOP
+    // =========================================================
+
     private void StartSpawning()
     {
+        if (spawnCoroutine != null)
+            return;
+
         spawnCoroutine = StartCoroutine(SpawnLoop());
     }
 
     private void StopSpawning()
     {
-        if (spawnCoroutine == null) return;
+        if (spawnCoroutine == null)
+            return;
+
         StopCoroutine(spawnCoroutine);
         spawnCoroutine = null;
     }
@@ -129,183 +150,158 @@ public class SpawnManager : MonoBehaviour
                 continue;
             }
 
-            SpawnPattern pattern =
-                PickPattern(currentWaveConfig);
+            SpawnPattern pattern = PickPattern(currentWaveConfig);
+            if (pattern == null)
+            {
+                yield return null;
+                continue;
+            }
 
             yield return ExecutePattern(pattern);
-
             yield return WaitDistance(currentWaveConfig.distanceBetweenWaves);
         }
     }
 
-    /// <summary>
-    /// Selecciona el siguiente patrón según el modo configurado en WaveConfig.
-    /// </summary>
     private SpawnPattern PickPattern(WaveConfig waveConfig)
     {
         if (waveConfig.randomizeOrder)
             return waveConfig.patterns[Random.Range(0, waveConfig.patterns.Length)];
 
-        // Modo secuencial: avanza en orden y hace wrap al final.
         SpawnPattern pattern = waveConfig.patterns[sequentialPatternIndex % waveConfig.patterns.Length];
         sequentialPatternIndex++;
         return pattern;
     }
 
-    /// <summary>
-    /// Ejecuta un patrón completo: recorre sus SpawnEntry y espera el delay de cada uno.
-    /// </summary>
     private IEnumerator ExecutePattern(SpawnPattern pattern)
     {
-      // Debug.Log("Executing Pattern: " +  pattern.name);
-        foreach (var entry in pattern.spawns)
+        if (pattern == null || pattern.spawns == null)
+            yield break;
+
+        foreach (SpawnPattern.SpawnEntry entry in pattern.spawns)
         {
             yield return WaitDistance(entry.distanceOffset);
-
             SpawnObstacle(entry);
         }
     }
 
     private IEnumerator WaitDistance(float distance)
     {
-        float travelled = 0;
+        float travelled = 0f;
 
         while (travelled < distance)
         {
-            travelled += worldSpeed.DistanceThisFrame;
+            if (worldSpeed != null)
+                travelled += worldSpeed.DistanceThisFrame;
+
             yield return null;
         }
     }
 
-    // ── Spawn de un obstacle individual ────────────────────────────────
+    // =========================================================
+    // SPAWN OBSTACLE
+    // =========================================================
 
     private void SpawnObstacle(SpawnPattern.SpawnEntry entry)
     {
-        Obstacle obstacle =
-            pool.Get(
-                entry.obstacleConfig,
-                worldSpeed
-            );
+        if (pool == null || entry.obstacleConfig == null)
+            return;
 
-        Transform[] lanes =
-            entry.obstacleConfig.spawnSide ==
-            ObstacleConfig.SpawnSide.Front
-                ? frontLanes
-                : rearLanes;
+        Obstacle obstacle = pool.Get(entry.obstacleConfig, worldSpeed);
+        if (obstacle == null)
+        {
+            Debug.LogError("[SpawnManager] Pool returned a null obstacle.", this);
+            return;
+        }
 
-        if (entry.laneIndex < 0 ||
-            entry.laneIndex >= lanes.Length)
+        Transform[] lanes = entry.obstacleConfig.spawnSide == ObstacleConfig.SpawnSide.Front
+            ? frontLanes
+            : rearLanes;
+
+        if (lanes == null || entry.laneIndex < 0 || entry.laneIndex >= lanes.Length || lanes[entry.laneIndex] == null)
         {
             Debug.LogError(
                 $"LaneIndex inválido.\n" +
                 $"Side: {entry.obstacleConfig.spawnSide}\n" +
                 $"Index: {entry.laneIndex}\n" +
-                $"Lanes disponibles: {lanes.Length}"
-            );
+                $"Lanes disponibles: {(lanes == null ? 0 : lanes.Length)}",
+                this);
 
-            pool.Return(
-                entry.obstacleConfig,
-                obstacle
-            );
-
+            pool.Return(entry.obstacleConfig, obstacle);
             return;
         }
 
-        Transform lane =
-            lanes[entry.laneIndex];
+        Transform lane = lanes[entry.laneIndex];
 
-        obstacle.transform.SetParent(
-            lane,
-            worldPositionStays: false
-        );
+        // IMPORTANT:
+        // Preserve the obstacle's WORLD SCALE when changing from the pool parent
+        // to a lane parent. SetParent(false) reuses the old localScale under the
+        // new parent's scale and can make the obstacle grow/shrink (for example 6 -> 8).
+        obstacle.transform.SetParent(lane, worldPositionStays: true);
 
-        obstacle.transform.localPosition =
-            Vector3.zero;
+        // Match the lane's world position without overwriting the scale preserved above.
+        obstacle.transform.position = lane.position;
+        obstacle.transform.rotation = lane.rotation;
 
-        obstacle.transform.localScale =
-            Vector3.one;
+        // Set the lane GameObject Layer recursively. GameObject.layer is not inherited by parenting.
+        if (inheritLaneLayer)
+            ApplyLayerRecursively(obstacle.transform, lane.gameObject.layer, applyLayerToObstacleChildren);
 
-        obstacle.transform.localRotation =
-            Quaternion.identity;
+        ObstacleConfig capturedConfig = entry.obstacleConfig;
+        obstacle.OnDespawn = () => pool.Return(capturedConfig, obstacle);
 
-        ObstacleConfig capturedConfig =
-            entry.obstacleConfig;
-
-        obstacle.OnDespawn = () =>
-            pool.Return(
-                capturedConfig,
-                obstacle
-            );
-
-        /*
-         * Primero activamos el obstáculo.
-         *
-         * Si OnSpawned se ejecuta desde OnEnable,
-         * lo hará en este momento.
-         */
+        // Activate after parenting and assigning the lane layer so OnEnable sees the correct setup.
         obstacle.gameObject.SetActive(true);
 
-        /*
-         * Después de OnSpawned configuramos los carriles,
-         * para que OnSpawned no vuelva a borrarlos.
-         */
-        ChangingLaneBehavior changingLane =
-            obstacle.GetComponent<
-                ChangingLaneBehavior
-            >();
-
+        // OnSpawned resets ChangingLaneBehavior's runtime references; configure them after activation.
+        ChangingLaneBehavior changingLane = obstacle.GetComponent<ChangingLaneBehavior>();
         if (changingLane == null)
-        {
-            changingLane =
-                obstacle.GetComponentInChildren<
-                    ChangingLaneBehavior
-                >(true);
-        }
+            changingLane = obstacle.GetComponentInChildren<ChangingLaneBehavior>(true);
 
         if (changingLane != null)
-        {
-            changingLane.ConfigureLanes(
-                lanes,
-                entry.laneIndex
-            );
-        }
+            changingLane.ConfigureLanes(lanes, entry.laneIndex);
     }
 
-    public void SetWaveConfig(
-    WaveConfig waveConfig
-)
+    private static void ApplyLayerRecursively(Transform root, int layer, bool includeChildren)
+    {
+        if (root == null)
+            return;
+
+        root.gameObject.layer = layer;
+
+        if (!includeChildren)
+            return;
+
+        for (int i = 0; i < root.childCount; i++)
+            ApplyLayerRecursively(root.GetChild(i), layer, true);
+    }
+
+    // =========================================================
+    // PUBLIC API
+    // =========================================================
+
+    public void SetWaveConfig(WaveConfig waveConfig)
     {
         if (waveConfig == null)
             return;
 
         sequentialPatternIndex = 0;
         currentWaveConfig = waveConfig;
-
-        Prewarm(
-            currentWaveConfig
-        );
+        Prewarm(currentWaveConfig);
 
         if (spawnCoroutine == null)
-        {
             StartSpawning();
-        }
     }
+
     private void OnDisable()
     {
         if (listenToGlobalEvents)
         {
-            EventBus<OnLevelStartEvent>
-                .Deregister(onLevelStart);
-
-            EventBus<OnLevelCompletedEvent>
-                .Deregister(onLevelCompleted);
-
-            EventBus<OnRoadSectionChanged>
-                .Deregister(onSectionChanged);
-
-            EventBus<OnRoadStageChanged>
-                .Deregister(onStageChanged);
+            EventBus<OnLevelStartEvent>.Deregister(onLevelStart);
+            EventBus<OnLevelCompletedEvent>.Deregister(onLevelCompleted);
+            EventBus<OnRoadSectionChanged>.Deregister(onSectionChanged);
+            EventBus<OnRoadStageChanged>.Deregister(onStageChanged);
         }
+
         StopSpawning();
     }
 }

@@ -9,12 +9,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1399445317116853480}
-  - component: {fileID: 3757934809175694970}
-  - component: {fileID: 2339836337388015131}
   - component: {fileID: 8672301451433408647}
   - component: {fileID: 248399721250031833}
   - component: {fileID: 7731381696727511652}
   - component: {fileID: 8602534207618323497}
+  - component: {fileID: 5398605415455529165}
+  - component: {fileID: 9106863689406264834}
+  - component: {fileID: 3140786792053739303}
+  - component: {fileID: 3545705883176470068}
   m_Layer: 5
   m_Name: Player
   m_TagString: Untagged
@@ -22,63 +24,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &1399445317116853480
-RectTransform:
+--- !u!4 &1399445317116853480
+Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3764500245973759094}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 6, y: 6, z: 6}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -420, y: -181}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &3757934809175694970
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3764500245973759094}
-  m_CullTransparentMesh: 1
---- !u!114 &2339836337388015131
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3764500245973759094}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: -3315882072124439391, guid: 06d517d9704b7b244a68640d866158b5, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!114 &8672301451433408647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -91,25 +51,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 077bde7e4a1946b4585cc278dfd2b37b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Movement
-  laneOffset: 100
   startPosition: {fileID: 0}
   lanes:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  maxDistance: 1300
-  boostForce: 900
-  springStrength: 80
-  maxReturnForce: 15000
-  damping: 0.9
-  crashSound: {fileID: 8300000, guid: 4b4b789c75704eb4ca95ee7290c29623, type: 3}
-  startSound: {fileID: 0}
+  maxDistance: 500
+  boostForce: 500
+  springStrength: 500
+  maxReturnForce: 300
+  damping: 0.8
+  brakingForce: 2
+  crashSound: {fileID: 8300000, guid: 1fb7bdd4777bf6feba371d99fbd9078d, type: 3}
+  startSound: {fileID: 8300000, guid: 3b172ee4713a4acd389dcfec6c83d329, type: 3}
   moveLaneSound: {fileID: 8300000, guid: 0da3f43629b6aa1afa83a20fdbe8e870, type: 3}
   boostSound: {fileID: 8300000, guid: ce60b07d99566b1bd9310482376aacdc, type: 3}
-  canCollide: 1
-  brakingForce: 2
   WorldSpeed: {fileID: 0}
+  playerImage: {fileID: 0}
+  laneSortingController: {fileID: 0}
+  normalCar: {fileID: 0}
+  damagedCar: {fileID: 0}
+  survivalMode: 0
+  canCollide: 1
 --- !u!114 &248399721250031833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181,10 +145,6 @@ MonoBehaviour:
     m_ActionName: 'Player/Next[/Keyboard/2]'
   - m_PersistentCalls:
       m_Calls: []
-    m_ActionId: 641cd816-40e6-41b4-8c3d-04687c349290
-    m_ActionName: 'Player/Sprint[/Keyboard/leftShift]'
-  - m_PersistentCalls:
-      m_Calls: []
     m_ActionId: c95b2375-e6d9-4b88-9c4c-c5e76515df4b
     m_ActionName: 'UI/Navigate[/Keyboard/w,/Keyboard/upArrow,/Keyboard/s,/Keyboard/downArrow,/Keyboard/a,/Keyboard/leftArrow,/Keyboard/d,/Keyboard/rightArrow]'
   - m_PersistentCalls:
@@ -249,6 +209,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: b33e0b86-27f1-433a-98f3-d0c3ecb54909
     m_ActionName: 'Player/Pause[/Keyboard/escape]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 4468f8ee-9104-4124-b032-2ea882b2f563
+    m_ActionName: 'Player/Move_Player2[/Keyboard/upArrow,/Keyboard/downArrow,/Keyboard/leftArrow,/Keyboard/rightArrow]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 30c68742-5225-44f7-8266-c9dc85c1b709
+    m_ActionName: 'Player/Navegate[/Keyboard/upArrow,/Keyboard/downArrow]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 4be47dfa-038e-4e0e-a1ef-c37d3ed50349
+    m_ActionName: 'Player/Enter[/Keyboard/enter]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 25769439-4d66-41a8-9ee1-c13a3d3e1b67
+    m_ActionName: 'Player/F1[/Keyboard/f1]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -288,17 +264,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -7}
+  m_Offset: {x: -0.25448895, y: -0.30422926}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 26.503529, y: 16.25}
+    newSize: {x: 2.38, y: 1.73}
+    adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 66.16, y: 44.7}
+  m_Size: {x: 17.96736, y: 8.258453}
   m_EdgeRadius: 0
 --- !u!50 &8602534207618323497
 Rigidbody2D:
@@ -326,4 +302,134 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
+--- !u!212 &5398605415455529165
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3764500245973759094}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 3
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -3315882072124439391, guid: 06d517d9704b7b244a68640d866158b5, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.38, y: 1.73}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &9106863689406264834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3764500245973759094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b606ea88d0fbee499dcdaf55fc2417a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartyGameplayInputAdapter
+  playerInput: {fileID: 0}
+  playerController: {fileID: 0}
+  playerActionMapName: Player
+  keyboard1MoveAction: Move_Player1
+  keyboard2MoveAction: Move_Player2
+  gamepadMoveAction: Move_Player1
+  pauseAction: Pause
+  keyboard1Scheme: Keyboard1
+  keyboard2Scheme: Keyboard2
+  gamepadScheme: Gamepad
+  joystickScheme: Joystick
+  gameInputDefinition: {fileID: 11400000, guid: 16c7b32242d1c724185b8d9f3a36962c, type: 2}
+  applySavedProfileOverrides: 1
+--- !u!210 &3140786792053739303
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3764500245973759094}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 3
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
+--- !u!114 &3545705883176470068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3764500245973759094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4f5219617e043045a6c7ab5b438f6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LaneSortingController
+  frontLaneRoots:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  rearLaneRoots:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  sortingLayersTopToBottom:
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  fallbackSortingLayer: Default
+  laneBaseOrder: 5
+  sortingOrderStep: 1
+  playerOrderOffset: 1
+  addMissingLaneSortingGroups: 1
+  logSetup: 1

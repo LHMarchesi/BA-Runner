@@ -42,5 +42,17 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Lane_Back
+    uniqueID: 2909665709
+    locked: 0
+  - name: Lane_MiddleBack
+    uniqueID: 2531352055
+    locked: 0
+  - name: Lane_MiddleFront
+    uniqueID: 338658889
+    locked: 0
+  - name: Lane_Front
+    uniqueID: 3656185141
+    locked: 0
   m_RenderingLayers:
   - Default
