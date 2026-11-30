@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfac8a48919dda34690cbf55e40ce49c, type: 3}
   m_Name: ChangingLaneObstacleConfig
   m_EditorClassIdentifier: Assembly-CSharp::ChangingLaneObstacleConfig
-  prefab: {fileID: 7502237706231732570, guid: 529cf7d9b580b1042a968edf8670d96a, type: 3}
+  prefab: {fileID: 7502237706231732570, guid: ffb014a0806d9d949979d8b119c0eb8c, type: 3}
   defaultPoolSize: 10
   despawnXThreshold: -4500
   spawnSide: 0

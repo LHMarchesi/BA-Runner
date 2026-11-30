@@ -1,13 +1,14 @@
 {
   "dependencies": {
     "com.bunker26.party": {
-      "version": "file:C:/Users/LHM/Downloads/Bunker26.Party-v0.5.0-dev-baseline/Bunker26.Party-v0.5.0-dev",
+      "version": "https://github.com/LHMarchesi/Party-TournamentSystem-BUNKER26.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
         "com.unity.inputsystem": "1.7.0",
         "com.unity.ugui": "1.0.0"
-      }
+      },
+      "hash": "79ecd8d1dd6f470bacbc78202284f8e60d3dd28c"
     },
     "com.unity.2d.animation": {
       "version": "13.0.4",
