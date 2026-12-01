@@ -147,7 +147,7 @@ public class DialogueManager : MonoBehaviour
     {
         if (GameManager.Instance == null)
         {
-           
+
             return;
         }
 
@@ -162,7 +162,7 @@ public class DialogueManager : MonoBehaviour
             {
                 if (ProgressionManager.Instance == null)
                 {
-                                      return;
+                    return;
                 }
 
                 ProgressionManager.Instance.AdvanceLevel();
@@ -295,7 +295,7 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowDialogue(string nodeID)
     {
-      
+
 
         if (string.IsNullOrWhiteSpace(nodeID))
         {
@@ -327,7 +327,7 @@ public class DialogueManager : MonoBehaviour
         currentNode = node;
         dialogueEnded = false;
 
-        
+
 
         if (dialoguePanel != null)
         {
@@ -434,6 +434,9 @@ public class DialogueManager : MonoBehaviour
 
             button.onClick.AddListener(() =>
             {
+                if (IsGamePaused())
+                    return;
+
                 BlockDialogueInputForCurrentFrame();
 
                 if (capturedChoice == null)
@@ -1244,16 +1247,17 @@ public class DialogueManager : MonoBehaviour
 
     private void HandleContinueButton()
     {
-       
+        if (IsGamePaused())
+            return;
 
         if (IsDialogueInputBlocked())
         {
-           
+
             return;
         }
 
         if (!dialogueEnded)
-        {  
+        {
 
             return;
         }
@@ -1301,7 +1305,12 @@ public class DialogueManager : MonoBehaviour
 
         continueTransitionCoroutine = null;
 
-    
+        if (IsGamePaused())
+        {
+            RestoreContinueButton();
+            yield break;
+        }
+
         try
         {
             if (isOutro)
@@ -1364,6 +1373,10 @@ public class DialogueManager : MonoBehaviour
 
     private void Update()
     {
+        // The EventSystem remains active at Time.timeScale = 0, so block dialogue input explicitly.
+        if (IsGamePaused())
+            return;
+
         if (isTransitioning)
             return;
 
@@ -1430,6 +1443,12 @@ public class DialogueManager : MonoBehaviour
                inputBlockedUntilFrame;
     }
 
+    private bool IsGamePaused()
+    {
+        return GameManager.Instance != null &&
+               GameManager.Instance.CurrentState == GameState.Pause;
+    }
+
     private void ClearCurrentSelection()
     {
         if (selectRoutine != null)
@@ -1463,7 +1482,7 @@ public class DialogueManager : MonoBehaviour
 
         currentNode = null;
         dialogueEnded = true;
-         
+
         /*
          * No mostramos Continue.
          */

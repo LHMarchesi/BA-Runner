@@ -70,6 +70,15 @@ public class PlayerController : MonoBehaviour
 
     public void SetHorizontalInput(float value)
     {
+        // A release must always be accepted, including while paused or dead.
+        // Otherwise a touch held during a pause/death can leave boost input stuck.
+        if (value <= 0f)
+        {
+            inputX = 0f;
+            wasBoosting = false;
+            return;
+        }
+
         if (!isAlive || gameIsPaused)
             return;
 
@@ -156,22 +165,26 @@ public class PlayerController : MonoBehaviour
     private void OnPauseEventTriggered(OnPauseEvent e)
     {
         gameIsPaused = e.isPaused;
+
+        if (gameIsPaused)
+        {
+            inputX = 0f;
+            wasBoosting = false;
+
+            if (WorldSpeed != null)
+                WorldSpeed.PlayerBoostMultiplier = 1f;
+        }
     }
 
     public void OnPause(InputAction.CallbackContext context)
     {
-        if (!context.started || !isAlive)
+        if (!context.started || !isAlive || GameManager.Instance == null)
             return;
 
-        if (!gameIsPaused)
-        {
-            GameManager.Instance.IsPausing = true;
-            GameManager.Instance.ChangeState(GameState.Pause);
-        }
+        if (GameManager.Instance.CurrentState == GameState.Pause)
+            GameManager.Instance.ResumeGame();
         else
-        {
-            GameManager.Instance.ChangeState(GameState.Playing);
-        }
+            GameManager.Instance.PauseGame();
     }
 
     private void Start()

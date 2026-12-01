@@ -1,5 +1,5 @@
-using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum GameState
 {
@@ -10,7 +10,7 @@ public enum GameState
     Lose,
     Credits,
     Survival,
-    Pause,
+    Pause
 }
 
 public class GameManager : MonoBehaviour
@@ -21,240 +21,203 @@ public class GameManager : MonoBehaviour
 
     public bool IsOutro { get; set; }
     public bool IsPausing { get; set; }
+    public GameState CurrentState { get; private set; }
+    public GameState StateBeforePause => hasStateBeforePause ? stateBeforePause : CurrentState;
 
-    public GameState CurrentState
-    {
-        get;
-        private set;
-    }
+    private GameState stateBeforePause;
+    private bool hasStateBeforePause;
 
-    private EventBinding<OnLevelCompletedEvent>
-        levelResultBinding;
-
-    private EventBinding<OnPlayerDeathEvent>
-        playerDeathBinding;
-
+    private EventBinding<OnLevelCompletedEvent> levelResultBinding;
+    private EventBinding<OnPlayerDeathEvent> playerDeathBinding;
     private bool eventsRegistered;
-
-
-    // =========================================================
-    // AWAKE
-    // =========================================================
 
     private void Awake()
     {
-        if (Instance != null &&
-            Instance != this)
+        if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
         Instance = this;
-
-        DontDestroyOnLoad(
-            gameObject
-        );
+        DontDestroyOnLoad(gameObject);
 
         InitializeStates();
-
         RegisterEvents();
     }
-
-
-    // =========================================================
-    // EVENTS
-    // =========================================================
 
     private void RegisterEvents()
     {
         if (eventsRegistered)
             return;
 
-        levelResultBinding =
-            new EventBinding<OnLevelCompletedEvent>(
-                OnLevelCompleted
-            );
+        levelResultBinding = new EventBinding<OnLevelCompletedEvent>(OnLevelCompleted);
+        EventBus<OnLevelCompletedEvent>.Register(levelResultBinding);
 
-        EventBus<OnLevelCompletedEvent>
-            .Register(
-                levelResultBinding
-            );
-
-
-        playerDeathBinding =
-            new EventBinding<OnPlayerDeathEvent>(
-                OnPlayerDeath
-            );
-
-        EventBus<OnPlayerDeathEvent>
-            .Register(
-                playerDeathBinding
-            );
+        playerDeathBinding = new EventBinding<OnPlayerDeathEvent>(OnPlayerDeath);
+        EventBus<OnPlayerDeathEvent>.Register(playerDeathBinding);
 
         eventsRegistered = true;
     }
-
 
     private void UnregisterEvents()
     {
         if (!eventsRegistered)
             return;
 
-        EventBus<OnLevelCompletedEvent>
-            .Deregister(
-                levelResultBinding
-            );
-
-        EventBus<OnPlayerDeathEvent>
-            .Deregister(
-                playerDeathBinding
-            );
-
+        EventBus<OnLevelCompletedEvent>.Deregister(levelResultBinding);
+        EventBus<OnPlayerDeathEvent>.Deregister(playerDeathBinding);
         eventsRegistered = false;
     }
 
-
     private void OnDestroy()
     {
-        /*
-         * Solo la instancia real debe limpiar
-         * sus bindings.
-         */
         if (Instance != this)
             return;
 
         UnregisterEvents();
-
         Instance = null;
     }
 
-
-    // =========================================================
-    // STATES
-    // =========================================================
-
     private void InitializeStates()
     {
-        stateMachine.AddState(
-            new MainMenuState(this),
-            GameState.MainMenu
-        );
+        stateMachine.AddState(new MainMenuState(this), GameState.MainMenu);
+        stateMachine.AddState(new CinematicState(this), GameState.Cinematic);
+        stateMachine.AddState(new GameplayState(this), GameState.Playing);
+        stateMachine.AddState(new WinState(this), GameState.Win);
+        stateMachine.AddState(new LoseState(this), GameState.Lose);
+        stateMachine.AddState(new CreditsState(this), GameState.Credits);
+        stateMachine.AddState(new SurvivalState(this), GameState.Survival);
+        stateMachine.AddState(new PauseState(this), GameState.Pause);
 
-        stateMachine.AddState(
-            new CinematicState(this),
-            GameState.Cinematic
-        );
-
-        stateMachine.AddState(
-            new GameplayState(this),
-            GameState.Playing
-        );
-
-        stateMachine.AddState(
-            new WinState(this),
-            GameState.Win
-        );
-
-        stateMachine.AddState(
-            new LoseState(this),
-            GameState.Lose
-        );
-
-        stateMachine.AddState(
-            new CreditsState(this),
-            GameState.Credits
-        );
-
-        stateMachine.AddState(
-            new SurvivalState(this),
-            GameState.Survival
-        );
-
-        stateMachine.AddState(
-            new PauseState(this),
-            GameState.Pause
-        );
-
-        ChangeState(
-            GameState.MainMenu
-        );
+        // Do not skip the initial state transition. The state machine must enter MainMenu once.
+        ChangeState(GameState.MainMenu);
     }
-
 
     private void Update()
     {
         stateMachine.Update();
     }
 
-
-    // =========================================================
-    // LEVEL COMPLETED
-    // =========================================================
-
-    private void OnLevelCompleted(
-        OnLevelCompletedEvent e
-    )
+    private void OnLevelCompleted(OnLevelCompletedEvent e)
     {
-        /*
-         * Survival no debería utilizar el flujo
-         * Win del modo Historia.
-         */
-        if (
-            CurrentState ==
-            GameState.Survival
-        )
-        {
-            return;
-        }
+        bool pausedFromSurvival = CurrentState == GameState.Pause &&
+                                  hasStateBeforePause &&
+                                  stateBeforePause == GameState.Survival;
 
+        if (CurrentState == GameState.Survival || pausedFromSurvival)
+            return;
+
+        ClearPauseSnapshotForTerminalTransition();
         IsOutro = true;
-
-        ChangeState(
-            GameState.Win
-        );
+        ChangeState(GameState.Win);
     }
 
-
-    // =========================================================
-    // PLAYER DEATH
-    // =========================================================
-
-    private void OnPlayerDeath(
-        OnPlayerDeathEvent e
-    )
+    private void OnPlayerDeath(OnPlayerDeathEvent e)
     {
-        /*
-         * En Survival las muertes son manejadas
-         * por SurvivalManager.
-         */
-        if (
-            CurrentState ==
-            GameState.Survival
-        )
+        bool pausedFromSurvival = CurrentState == GameState.Pause &&
+                                  hasStateBeforePause &&
+                                  stateBeforePause == GameState.Survival;
+
+        if (CurrentState == GameState.Survival || pausedFromSurvival)
+            return;
+
+        ClearPauseSnapshotForTerminalTransition();
+        ChangeState(GameState.Lose);
+    }
+
+    private void ClearPauseSnapshotForTerminalTransition()
+    {
+        if (CurrentState != GameState.Pause)
+            return;
+
+        hasStateBeforePause = false;
+        IsPausing = false;
+    }
+
+    /// <summary>
+    /// Pauses Story Gameplay, Survival Solo, or a Cinematic without discarding its current state.
+    /// </summary>
+    public void PauseGame()
+    {
+        if (CurrentState != GameState.Playing &&
+            CurrentState != GameState.Survival &&
+            CurrentState != GameState.Cinematic)
         {
             return;
         }
 
-        ChangeState(
-            GameState.Lose
-        );
+        if (CurrentState == GameState.Pause || IsPausing)
+            return;
+
+        stateBeforePause = CurrentState;
+        hasStateBeforePause = true;
+        IsPausing = true;
+        ChangeState(GameState.Pause);
     }
 
-
-    // =========================================================
-    // CHANGE STATE
-    // =========================================================
-
-    public void ChangeState(
-        GameState newState
-    )
+    /// <summary>
+    /// Resumes the exact state that was active before opening Pause.
+    /// IsPausing is always cleared after the transition, so future pause requests remain available.
+    /// </summary>
+    public void ResumeGame()
     {
-        CurrentState =
-            newState;
+        if (CurrentState != GameState.Pause || !hasStateBeforePause)
+            return;
 
-        stateMachine.ChangeState(
-            newState
-        );
+        GameState resumeState = stateBeforePause;
+        hasStateBeforePause = false;
+        IsPausing = true;
+
+        try
+        {
+            ChangeState(resumeState);
+        }
+        finally
+        {
+            // GameplayState, SurvivalState and CinematicState also clear this during Awake.
+            // This final reset guarantees that a later PauseGame() call is not blocked if a
+            // state implementation forgets to clear the transition flag.
+            IsPausing = false;
+        }
+    }
+
+    /// <summary>
+    /// Restarts the currently active session from its current scene.
+    /// </summary>
+    public void RestartCurrentSession()
+    {
+        if (CurrentState != GameState.Pause || !hasStateBeforePause)
+            return;
+
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid() ||
+            string.IsNullOrEmpty(activeScene.name) ||
+            activeScene.buildIndex < 0)
+        {
+            Debug.LogError("[GameManager] Cannot restart: active scene is invalid or is not included in Build Settings.");
+            return;
+        }
+
+        GameState restartState = stateBeforePause;
+        hasStateBeforePause = false;
+        IsPausing = false;
+
+        ChangeState(restartState);
+        SceneManager.LoadScene(activeScene.buildIndex);
+    }
+
+    /// <summary>Leaves Pause and returns to the existing MainMenu state.</summary>
+    public void ExitToMainMenu()
+    {
+        hasStateBeforePause = false;
+        IsPausing = false;
+        ChangeState(GameState.MainMenu);
+    }
+
+    public void ChangeState(GameState newState)
+    {
+        CurrentState = newState;
+        stateMachine.ChangeState(newState);
     }
 }

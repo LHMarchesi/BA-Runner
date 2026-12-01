@@ -27,6 +27,9 @@ public class SurvivalUIManager : MonoBehaviour
     [SerializeField] private InputField enterNameField;
     [SerializeField] private GameObject PausePanel;
 
+    [Header("Mobile Controls")]
+    [SerializeField] private GameObject mobilePauseButtonRoot;
+
     [Header("Party / BA Runner Result UI")]
     [Tooltip("Optional. If empty, the manager is found in the active scene.")]
     [SerializeField] private SurvivalManager survivalManager;
@@ -106,6 +109,9 @@ public class SurvivalUIManager : MonoBehaviour
         if (newRecordText != null)
             newRecordText.gameObject.SetActive(false);
 
+        if (mobilePauseButtonRoot != null)
+            mobilePauseButtonRoot.SetActive(true);
+
         SetDistance(0f);
         SetLoop(0);
         SetScore(0);
@@ -121,9 +127,18 @@ public class SurvivalUIManager : MonoBehaviour
         SetTime(survivalTime);
     }
 
+    public void PauseGame()
+    {
+        if (hasHandledEnd || GameManager.Instance == null)
+            return;
+
+        GameManager.Instance.PauseGame();
+    }
+
     public void ResumeGame()
     {
-        GameManager.Instance.ChangeState(GameState.Playing);
+        if (GameManager.Instance != null)
+            GameManager.Instance.ResumeGame();
     }
 
     private void OnPauseEventTriggered(OnPauseEvent pauseEvent)
@@ -195,6 +210,8 @@ public class SurvivalUIManager : MonoBehaviour
 
         hasHandledEnd = true;
         timerRunning = false;
+        if (mobilePauseButtonRoot != null)
+            mobilePauseButtonRoot.SetActive(false);
 
         // Use the exact same score that BA Runner stored as the profile record.
         // This keeps the local leaderboard and Party-linked statistics consistent.

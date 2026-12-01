@@ -4,95 +4,34 @@ using UnityEngine.SceneManagement;
 public class GameplayState : IState
 {
     private GameManager gm;
-
     private bool gameplayInitialized;
-
-
-    public GameplayState(
-        GameManager gm
-    )
-    {
-        this.gm = gm;
-    }
-
+    public GameplayState(GameManager gm) { this.gm = gm; }
     public void Awake()
     {
-        SceneManager.sceneLoaded -=
-            OnSceneLoaded;
-
-        SceneManager.sceneLoaded +=
-            OnSceneLoaded;
-
+        // State-machine re-entry after Pause: preserve the running level.
+        if (gm.IsPausing) { gm.IsPausing = false; return; }
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
-
-    private void OnSceneLoaded(
-        Scene scene,
-        LoadSceneMode mode
-    )
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-
-        SceneManager.sceneLoaded -=
-            OnSceneLoaded;
-
-
-
-        Level_Scriptable level =
-            ProgressionManager.Instance
-                .CurrentLevel;
-
-
-        if (
-            AudioManager.Instance != null &&
-            level.levelMusic != null
-        )
-        {
-            AudioManager.Instance.PlayMusic(
-                level.levelMusic
-            );
-        }
-
-
-     
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        Level_Scriptable level = ProgressionManager.Instance.CurrentLevel;
+        if (AudioManager.Instance != null && level.levelMusic != null)
+            AudioManager.Instance.PlayMusic(level.levelMusic);
         gameplayInitialized = true;
-
-        EventBus<OnLevelStartEvent>.Raise(
-            new OnLevelStartEvent()
-        );
-;
+        EventBus<OnLevelStartEvent>.Raise(new OnLevelStartEvent());
     }
-
-
     public void Execute()
     {
-        if (!gameplayInitialized)
-            return;
-
-
-        EventBus<OnLevelUpdateEvent>.Raise(
-            new OnLevelUpdateEvent()
-        );
+        if (gameplayInitialized) EventBus<OnLevelUpdateEvent>.Raise(new OnLevelUpdateEvent());
     }
-
     public void Sleep()
     {
-        SceneManager.sceneLoaded -=
-            OnSceneLoaded;
-
-
-        if (gm.IsPausing)
-        {
-            gm.IsPausing = false;
-
-            return;
-        }
-
+        // Entering Pause must not tear down the active level.
+        if (gm.IsPausing) return;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         gameplayInitialized = false;
-
-
-        if (AudioManager.Instance != null)
-        {
-            AudioManager.Instance.StopMusic();
-        }
-       
+        if (AudioManager.Instance != null) AudioManager.Instance.StopMusic();
     }
 }
