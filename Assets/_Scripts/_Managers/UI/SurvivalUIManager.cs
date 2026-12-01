@@ -66,8 +66,6 @@ public class SurvivalUIManager : MonoBehaviour
 
     private void OnEnable()
     {
-        envBinding = new EventBinding<OnRoadEnvironmentChanged>(OnEnvironmentChanged);
-        EventBus<OnRoadEnvironmentChanged>.Register(envBinding);
 
         // Keep the legacy event path for any other mode/system that still raises it.
         // Survival Solo now uses SurvivalManager.SoloRunEnded instead.
@@ -148,26 +146,6 @@ public class SurvivalUIManager : MonoBehaviour
         }
     }
 
-    #region ENVIRONMENT (BACKGROUND)
-
-    private void OnEnvironmentChanged(OnRoadEnvironmentChanged e)
-    {
-        StartCoroutine(TransitionBackground(e.environmentPreset));
-    }
-
-    private IEnumerator TransitionBackground(EnvironmentPreset env)
-    {
-        if (env == null || env.background == null)
-            yield break;
-
-        if (backgroundImage != null)
-            backgroundImage.material = env.background;
-    }
-
-    #endregion
-
-    #region RUN UI
-
     public void SetDistance(float value)
     {
         if (distanceText != null)
@@ -196,9 +174,6 @@ public class SurvivalUIManager : MonoBehaviour
         loopText.transform.DOPunchScale(Vector3.one * 0.3f, 0.3f);
     }
 
-    #endregion
-
-    #region END RUN
 
     /// <summary>
     /// Called by SurvivalManager after the Party-linked result has been recorded.
@@ -411,7 +386,6 @@ public class SurvivalUIManager : MonoBehaviour
             Debug.LogError("[SurvivalUIManager] SceneTransition is not assigned; cannot retry Survival.", this);
     }
 
-    #endregion
 
     private void OnDisable()
     {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+
 [System.Serializable]
 public class StarRequirement
 {
@@ -8,32 +9,36 @@ public class StarRequirement
 
     public float maxTime;
 }
-[CreateAssetMenu(fileName = "Level_Scriptable", menuName = "Scriptable Objects/Level_Scriptable")]
+
+[CreateAssetMenu(
+    fileName = "Level_Scriptable",
+    menuName = "Scriptable Objects/Level_Scriptable"
+)]
 public class Level_Scriptable : ScriptableObject
 {
     [Header("Identity")]
     [SerializeField] private string levelID;
+
     public string LevelID
     {
-        get
-        {
-            return string.IsNullOrEmpty(levelID) ? name : levelID;
-        }
+        get { return string.IsNullOrEmpty(levelID) ? name : levelID; }
     }
 
     [Header("Flag Variants")]
     public List<LevelVariant> Variants = new List<LevelVariant>();
     public Level_Scriptable DefaultNextLevel;
+
     [Header("Gameplay")]
     public float maxLevelProgession;
     public AudioClip levelMusic;
     public Sprite winLevelImage;
 
     [Header("Level Stages")]
-    public List<LevelStage> stages = new();
+    public List<LevelStage> stages = new List<LevelStage>();
 
     [Header("Star Requirement")]
     public StarRequirement[] starRequirements;
+
     public int GetStarsForTime(float completionTime)
     {
         if (starRequirements == null || starRequirements.Length == 0)
@@ -47,9 +52,7 @@ public class Level_Scriptable : ScriptableObject
                 continue;
 
             if (completionTime <= requirement.maxTime)
-            {
                 bestStars = Mathf.Max(bestStars, requirement.stars);
-            }
         }
 
         if (bestStars <= 0)
@@ -57,6 +60,7 @@ public class Level_Scriptable : ScriptableObject
 
         return Mathf.Clamp(bestStars, 1, 5);
     }
+
     [Header("Cinematics")]
     public RuntimeDialogueGraph introDialogueGraph;
     public RuntimeDialogueGraph outroDialogueGraph;
@@ -71,6 +75,7 @@ public class LevelVariant
 {
     [Tooltip("Todas deben estar activas (AND)")]
     public List<string> RequiredFlags = new List<string>();
+
     public Level_Scriptable NextLevel;
 }
 
@@ -86,38 +91,12 @@ public class LevelStage
     [Header("Stage Patterns")]
     public WaveConfig waveConfig;
 
-    [Range(0, 1)]
+    [Range(0f, 1f)]
     public float progressionRequired;
 
     [Header("Sign")]
     public int displayedSpeed;
 
-    public EnvironmentPreset environment;
-}
-
-
-[System.Serializable]
-public class RoadSection
-{
-    public string stageName;
-
-    public float progressionRequired;
-
-    public SpeedData worldSpeedData;
-
-    public WaveConfig[] waveConfig;
-
-    public EnvironmentPreset environment;
-
-    public int displayedSpeed;
-}
-
-
-[System.Serializable]
-public class EnvironmentPreset
-{
-    public Material background;
-    public Material parallaxLayer1;
-    public Material parallaxLayer2;
-    public Material parallaxLayer3;
+    [Header("Environment")]
+    public EnvironmentProfile environment;
 }

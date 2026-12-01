@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a3256d2efcfd2a4c8d48c3747517a5f, type: 3}
+  m_Name: ObeliscoAConstitucion
+  m_EditorClassIdentifier: Assembly-CSharp::EnvironmentProfile
+  background:
+    materials:
+    - {fileID: 2100000, guid: 113c14ab047b9b1489bea9ed6d9c109b, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.1
+    direction: 0
+  layer1:
+    materials:
+    - {fileID: 2100000, guid: bb4fb5347a62a3e46a7a80db41a2530c, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.6
+    direction: 0
+  layer2:
+    materials:
+    - {fileID: 2100000, guid: 394b28aa9cc9d4542a5a87dcdf79fb9d, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.4
+    direction: 0
+  layer3:
+    materials:
+    - {fileID: 2100000, guid: 5384aaee1fcf2564aa33b05ce9c5734b, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.2
+    direction: 0

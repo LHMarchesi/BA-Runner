@@ -97,6 +97,7 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
     private bool initialized;
     private bool isScrolling;
     private bool runtimeSequenceInitialized;
+    private bool hasPendingExternalConfiguration;
 
     private Vector3 localRightDirection;
     private Vector3 segmentDepthOffsetLocal;
@@ -210,6 +211,90 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         }
 
         runtimeSequenceInitialized = true;
+    }
+
+
+    /// <summary>
+    /// Applies a layer configuration supplied by an EnvironmentProfile.
+    /// Can be called before Start (the configuration is then used by initialization)
+    /// or at runtime (the current generated segments are rebuilt).
+    /// </summary>
+    public bool ConfigureSequence(EnvironmentLayerConfig config)
+    {
+        if (config == null)
+        {
+            Debug.LogWarning(
+                "[BackgroundMaterialSequence] ConfigureSequence received a null configuration.",
+                this);
+            return false;
+        }
+
+        if (config.materials == null || config.materials.Length == 0)
+        {
+            Debug.LogWarning(
+                $"[BackgroundMaterialSequence] No materials configured for '{name}'. Existing sequence was left unchanged.",
+                this);
+            return false;
+        }
+
+        List<Material> validatedMaterials = new List<Material>();
+
+        for (int i = 0; i < config.materials.Length; i++)
+        {
+            Material material = config.materials[i];
+            if (material == null)
+            {
+                Debug.LogWarning(
+                    $"[BackgroundMaterialSequence] Null material at index {i} in '{name}'. It will be skipped.",
+                    this);
+                continue;
+            }
+
+            if (!material.HasProperty(sourceTextureProperty) ||
+                material.GetTexture(sourceTextureProperty) == null)
+            {
+                Debug.LogWarning(
+                    $"[BackgroundMaterialSequence] Material '{material.name}' does not have a valid '{sourceTextureProperty}' texture. It will be skipped.",
+                    this);
+                continue;
+            }
+
+            validatedMaterials.Add(material);
+        }
+
+        if (validatedMaterials.Count == 0)
+        {
+            Debug.LogWarning(
+                $"[BackgroundMaterialSequence] No valid materials were found for '{name}'. Existing sequence was left unchanged.",
+                this);
+            return false;
+        }
+
+        runtimeSequence.Clear();
+        runtimeSequence.AddRange(validatedMaterials);
+
+        backgroundMaterials = config.materials;
+        startingMaterialIndex = Mathf.Clamp(
+            config.startingMaterialIndex,
+            0,
+            runtimeSequence.Count - 1);
+        loopMaterials = config.loopMaterials;
+        speed = Mathf.Max(0f, config.speed);
+
+        direction = config.direction == EnvironmentScrollDirection.PositiveX
+            ? ScrollDirection.PositiveX
+            : ScrollDirection.NegativeX;
+
+        runtimeSequenceInitialized = true;
+        hasPendingExternalConfiguration = true;
+
+        if (initialized)
+        {
+            RestartSequence();
+            return true;
+        }
+
+        return true;
     }
 
     private bool InitializeSequence()

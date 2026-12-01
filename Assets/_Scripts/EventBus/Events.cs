@@ -43,7 +43,7 @@ public struct OnRoadStageChanged : IEvent
 
 public struct OnRoadEnvironmentChanged : IEvent
 {
-    public EnvironmentPreset environmentPreset;
+    public EnvironmentProfile environmentPreset;
 }
 
 
