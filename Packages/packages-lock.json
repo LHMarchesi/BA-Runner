@@ -1,15 +1,5 @@
 {
   "dependencies": {
-    "com.bunker26.party": {
-      "version": "https://github.com/LHMarchesi/Party-TournamentSystem-BUNKER26.git",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {
-        "com.unity.inputsystem": "1.7.0",
-        "com.unity.ugui": "1.0.0"
-      },
-      "hash": "79ecd8d1dd6f470bacbc78202284f8e60d3dd28c"
-    },
     "com.unity.2d.animation": {
       "version": "13.0.4",
       "depth": 0,

@@ -1,12 +1,9 @@
-using Bunker26.Party;
+using BARunner.Profiles;
 using UnityEngine;
 
 namespace BARunner.Survival
 {
-    /// <summary>
-    /// BA Runner-side bridge between a completed Survival run and the Party profile
-    /// that owned the run when it started. This class does not belong in the Party package.
-    /// </summary>
+    /// <summary>Connects a completed Survival run to the persistent single-player profile.</summary>
     [DisallowMultipleComponent]
     public sealed class SurvivalResultAdapter : MonoBehaviour
     {
@@ -16,81 +13,41 @@ namespace BARunner.Survival
         private PlayerProfileService _profiles;
         private BARunnerStatisticsService _statisticsService;
         private string _capturedProfileId;
-        private string _capturedParticipantId;
         private string _capturedDisplayName;
         private bool _hasCapturedRun;
         private bool _hasRecordedRun;
 
         public string CapturedProfileId { get { return _capturedProfileId; } }
-        public string CapturedParticipantId { get { return _capturedParticipantId; } }
         public string CapturedDisplayName { get { return _capturedDisplayName; } }
         public bool HasCapturedRun { get { return _hasCapturedRun; } }
 
-        /// <summary>
-        /// Captures the Party leader/profile at the beginning of the run.
-        /// Later leader changes do not change which profile receives this run's result.
-        /// </summary>
+        /// <summary>Captures the active local profile at the beginning of the run.</summary>
         public bool BeginRun()
         {
             if (_hasCapturedRun)
                 return true;
 
-            PartyRuntime runtime;
-            try
+            SinglePlayerProfileProvider provider = SinglePlayerProfileProvider.GetOrCreate();
+            if (provider == null)
             {
-                // Reuse the persistent runtime when it already exists. If Survival was launched
-                // directly, GetOrCreate also restores Player 1's preferred profile from Party data.
-                runtime = PartyRuntime.GetOrCreate(8, true);
+                Debug.LogError("[SurvivalResultAdapter] SinglePlayerProfileProvider could not be created.", this);
+                return false;
             }
-            catch (System.Exception exception)
+
+            PlayerProfile profile;
+            string profileError;
+            if (!provider.TryGetActiveProfile(out profile, out profileError))
             {
                 Debug.LogError(
-                    "[SurvivalResultAdapter] Could not initialize PartyRuntime. " + exception,
+                    "[SurvivalResultAdapter] Could not obtain the active single-player profile. " + profileError,
                     this);
                 return false;
             }
 
-            if (runtime == null || runtime.Party == null || runtime.Profiles == null)
-            {
-                Debug.LogWarning(
-                    "[SurvivalResultAdapter] PartyRuntime or its services are unavailable. This run will not be linked to a Party profile.",
-                    this);
-                return false;
-            }
-
-            PartyParticipant leader = runtime.Party.Leader;
-            if (leader == null || leader.type != PartyParticipantType.LocalHuman)
-            {
-                Debug.LogWarning(
-                    "[SurvivalResultAdapter] No local Party leader was found. This run will not be saved to a profile.",
-                    this);
-                return false;
-            }
-
-            if (string.IsNullOrWhiteSpace(leader.profileId))
-            {
-                Debug.LogWarning(
-                    "[SurvivalResultAdapter] The Party leader has no profile assigned. Select a profile before starting Survival to save statistics.",
-                    this);
-                return false;
-            }
-
-            PlayerProfile profile = runtime.Profiles.Get(leader.profileId);
-            if (profile == null)
-            {
-                Debug.LogWarning(
-                    "[SurvivalResultAdapter] The Party leader's profile could not be loaded. This run will not be saved.",
-                    this);
-                return false;
-            }
-
-            _profiles = runtime.Profiles;
+            _profiles = provider.ProfileService;
             _statisticsService = new BARunnerStatisticsService();
             _capturedProfileId = profile.id;
-            _capturedParticipantId = leader.id;
-            _capturedDisplayName = string.IsNullOrWhiteSpace(leader.DisplayName) || leader.DisplayName == "Unknown"
-                ? profile.displayName
-                : leader.DisplayName;
+            _capturedDisplayName = profile.displayName;
             _hasCapturedRun = true;
             _hasRecordedRun = false;
 
@@ -99,7 +56,6 @@ namespace BARunner.Survival
                 Debug.Log(
                     "[SurvivalResultAdapter] Run owner captured: " + _capturedDisplayName +
                     " | Profile: " + _capturedProfileId +
-                    " | Participant: " + _capturedParticipantId +
                     " | Statistics file: " + _statisticsService.GetFilePathForDiagnostics(_capturedProfileId),
                     this);
             }
@@ -115,9 +71,7 @@ namespace BARunner.Survival
             return TryRecordRun(result, out ignoredStatistics, out ignoredNewRecord, out error);
         }
 
-        /// <summary>
-        /// Records the run and returns the updated profile statistics plus the new-record flag.
-        /// </summary>
+        /// <summary>Records the run and returns updated statistics plus the new-record flag.</summary>
         public bool TryRecordRun(
             SurvivalRunResult result,
             out BARunnerStatistics updatedStatistics,
@@ -130,7 +84,7 @@ namespace BARunner.Survival
 
             if (!_hasCapturedRun || string.IsNullOrWhiteSpace(_capturedProfileId))
             {
-                error = "No Party profile was captured when the Survival run started.";
+                error = "No single-player profile was captured when the Survival run started.";
                 return false;
             }
 
@@ -180,7 +134,7 @@ namespace BARunner.Survival
             return true;
         }
 
-        /// <summary>Loads the captured profile's BA Runner statistics for display.</summary>
+        /// <summary>Loads the captured profile's BA Runner statistics.</summary>
         public bool TryLoadStatistics(out BARunnerStatistics statistics, out string error)
         {
             statistics = null;
@@ -188,7 +142,7 @@ namespace BARunner.Survival
 
             if (!_hasCapturedRun || string.IsNullOrWhiteSpace(_capturedProfileId) || _statisticsService == null)
             {
-                error = "No Party profile was captured for this run.";
+                error = "No single-player profile was captured for this run.";
                 return false;
             }
 

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace BARunner.Survival
 {
     /// <summary>
-    /// BA Runner-specific statistics for one Party profile.
-    /// Stored separately so the Bunker26.Party package remains game-independent.
+    /// BA Runner-specific statistics for one player profile.
+    /// Stored separately from the generic player profile data.
     /// </summary>
     [Serializable]
     public sealed class BARunnerStatistics

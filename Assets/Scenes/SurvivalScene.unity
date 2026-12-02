@@ -2435,7 +2435,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a287ea23ca7582044821220af3201ffc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MobileGameplayButton
-  player: {fileID: 0}
+  player: {fileID: 1835372526690838251}
   controlType: 2
 --- !u!114 &460352468
 MonoBehaviour:
@@ -3240,55 +3240,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2006827619}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &609872969
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 609872971}
-  - component: {fileID: 609872970}
-  m_Layer: 0
-  m_Name: PlayerTrack
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &609872970
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 609872969}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dee7135783a3df3439a3e94c59a47a65, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalTrackController
-  roadConfig: {fileID: 11400000, guid: 91b5202bd05f1fe4eade2e2496c6da80, type: 2}
-  worldSpeed: {fileID: 73024254}
-  spawnManager: {fileID: 1020577409}
-  scoreSystem: {fileID: 1643797944}
-  fallbackStageDistance: 100
---- !u!4 &609872971
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 609872969}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 306.6517, y: 1004.37, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &641163138
 GameObject:
   m_ObjectHideFlags: 0
@@ -3916,69 +3867,6 @@ MonoBehaviour:
   countDown: {fileID: 761721668}
   countdownBeep: {fileID: 8300000, guid: 62dad0d1ee3a90fe0a1174e43f58fcd3, type: 3}
   leaderboardUI: {fileID: 108871442}
---- !u!1 &753893836
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 753893839}
-  - component: {fileID: 753893838}
-  - component: {fileID: 753893837}
-  m_Layer: 0
-  m_Name: Party Setup Controller
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &753893837
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 753893836}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 91488695507ea16478f2546e411faffe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Bunker26.Party.Runtime::Bunker26.Party.InputSystemDeviceMonitor
---- !u!114 &753893838
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 753893836}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 63fae2fa903e11b40afde1f942ae19fc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Bunker26.Party.Samples::Bunker26.Party.Samples.PartySetupController
-  screenView: {fileID: 0}
-  iconCatalog: {fileID: 11400000, guid: 860fbf99a3eb6ce49998725d57416d12, type: 2}
-  inputDeviceMonitor: {fileID: 753893837}
-  gameInputDefinition: {fileID: 11400000, guid: 72796256f2aae8448839b2569cb052f6, type: 2}
-  maxLocalPlayers: 8
-  createLocalPlayerOneOnAwake: 1
---- !u!4 &753893839
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 753893836}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &761721666
 GameObject:
   m_ObjectHideFlags: 0
@@ -4643,7 +4531,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a287ea23ca7582044821220af3201ffc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MobileGameplayButton
-  player: {fileID: 0}
+  player: {fileID: 1835372526690838251}
   controlType: 1
 --- !u!114 &832527848
 MonoBehaviour:
@@ -7285,68 +7173,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!1 &1437118777
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1437118778}
-  m_Layer: 0
-  m_Name: -----------------------Party (1)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1437118778
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1437118777}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 863.3971, y: 636.13403, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1473819190
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1473819191}
-  m_Layer: 0
-  m_Name: -----------------------Party
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1473819191
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473819190}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 863.3971, y: 636.13403, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1478463735
 GameObject:
   m_ObjectHideFlags: 0
@@ -7397,7 +7223,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a287ea23ca7582044821220af3201ffc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MobileGameplayButton
-  player: {fileID: 0}
+  player: {fileID: 1835372526690838251}
   controlType: 0
 --- !u!114 &1478463738
 MonoBehaviour:
@@ -8433,7 +8259,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1707368400}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d4ca0230b83c9a48901d88887c3f766, type: 3}
   m_Name: 
@@ -8456,7 +8282,7 @@ MonoBehaviour:
   mode: 0
   players:
   - player: {fileID: 1835372526690838251}
-    track: {fileID: 609872970}
+    track: {fileID: 1835372526690838253}
     worldSpeed: {fileID: 73024254}
     score: {fileID: 1643797944}
     scoreText: {fileID: 26897279}
@@ -8475,7 +8301,7 @@ MonoBehaviour:
   teamScoreText: {fileID: 0}
   scoreCountDuration: 0.8
   mainMenuSceneName: MainMenu
-  soloResultAdapter: {fileID: 0}
+  soloResultAdapter: {fileID: 1707368405}
   soloFinalScoreText: {fileID: 0}
   soloFinalStatsText: {fileID: 0}
   soloBestScoreText: {fileID: 0}
@@ -9689,7 +9515,6 @@ MonoBehaviour:
   settingsBackButton: {fileID: 641163139}
   confirmExitButton: {fileID: 1374697559}
   cancelExitButton: {fileID: 22010397}
-  resumeWhenCancelingExit: 0
   allowEscapeKey: 1
 --- !u!114 &1985509125
 MonoBehaviour:
@@ -10407,19 +10232,44 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3764500245973759094, guid: 07b24961ec04ae94aa86875b9cf7a7f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1835372526690838253}
   m_SourcePrefab: {fileID: 100100000, guid: 07b24961ec04ae94aa86875b9cf7a7f8, type: 3}
 --- !u!114 &1835372526690838251 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8672301451433408647, guid: 07b24961ec04ae94aa86875b9cf7a7f8, type: 3}
   m_PrefabInstance: {fileID: 1835372526690838250}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1835372526690838252}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 077bde7e4a1946b4585cc278dfd2b37b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Movement
+--- !u!1 &1835372526690838252 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3764500245973759094, guid: 07b24961ec04ae94aa86875b9cf7a7f8, type: 3}
+  m_PrefabInstance: {fileID: 1835372526690838250}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1835372526690838253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1835372526690838252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dee7135783a3df3439a3e94c59a47a65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalTrackController
+  roadConfig: {fileID: 11400000, guid: 91b5202bd05f1fe4eade2e2496c6da80, type: 2}
+  worldSpeed: {fileID: 73024254}
+  spawnManager: {fileID: 1020577409}
+  scoreSystem: {fileID: 1643797944}
+  fallbackStageDistance: 100
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -10448,10 +10298,6 @@ SceneRoots:
   - {fileID: 2043365271}
   - {fileID: 2136325878}
   - {fileID: 1182070206}
-  - {fileID: 1473819191}
-  - {fileID: 609872971}
-  - {fileID: 753893839}
-  - {fileID: 1437118778}
   - {fileID: 311819894}
   - {fileID: 73024255}
   - {fileID: 1643797945}

@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 7731381696727511652}
   - component: {fileID: 8602534207618323497}
   - component: {fileID: 5398605415455529165}
-  - component: {fileID: 9106863689406264834}
   - component: {fileID: 3140786792053739303}
   - component: {fileID: 3545705883176470068}
   m_Layer: 5
@@ -366,31 +365,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &9106863689406264834
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3764500245973759094}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b606ea88d0fbee499dcdaf55fc2417a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PartyGameplayInputAdapter
-  playerInput: {fileID: 0}
-  playerController: {fileID: 0}
-  playerActionMapName: Player
-  keyboard1MoveAction: Move_Player1
-  keyboard2MoveAction: Move_Player2
-  gamepadMoveAction: Move_Player1
-  pauseAction: Pause
-  keyboard1Scheme: Keyboard1
-  keyboard2Scheme: Keyboard2
-  gamepadScheme: Gamepad
-  joystickScheme: Joystick
-  gameInputDefinition: {fileID: 11400000, guid: 16c7b32242d1c724185b8d9f3a36962c, type: 2}
-  applySavedProfileOverrides: 1
 --- !u!210 &3140786792053739303
 SortingGroup:
   m_ObjectHideFlags: 0

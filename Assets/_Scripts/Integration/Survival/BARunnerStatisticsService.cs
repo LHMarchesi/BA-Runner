@@ -6,7 +6,7 @@ namespace BARunner.Survival
 {
     /// <summary>
     /// JSON persistence for BA Runner-specific statistics.
-    /// Each Party profile gets its own file, keyed by the stable profile ID.
+    /// Each player profile gets its own file, keyed by the stable profile ID.
     /// </summary>
     public sealed class BARunnerStatisticsService
     {
@@ -161,7 +161,7 @@ namespace BARunner.Survival
             if (string.IsNullOrWhiteSpace(profileId))
                 throw new ArgumentException("A non-empty profile ID is required.", nameof(profileId));
 
-            // Party profile IDs are generated as GUIDs. Restrict filenames to safe characters
+            // Player profile IDs are generated as GUIDs. Restrict filenames to safe characters
             // so a malformed profile ID cannot escape the statistics directory.
             for (int i = 0; i < profileId.Length; i++)
             {
