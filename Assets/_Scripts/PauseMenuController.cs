@@ -27,10 +27,6 @@ public sealed class PauseMenuController : MonoBehaviour
     [SerializeField] private Button confirmExitButton;
     [SerializeField] private Button cancelExitButton;
 
-    [Header("Cancel Exit Behaviour")]
-    [Tooltip("When enabled, canceling the exit confirmation closes the pause menu and resumes the previous game state.")]
-    [SerializeField] private bool resumeWhenCancelingExit = true;
-
     [Header("Input")]
     [SerializeField] private bool allowEscapeKey = true;
 
@@ -112,6 +108,7 @@ public sealed class PauseMenuController : MonoBehaviour
             SetActive(settingsPanelRoot, false);
             SetActive(exitConfirmationPanelRoot, false);
             SetPauseMenuButtonsInteractable(true);
+            RefreshRetryButtonVisibility();
             SetActive(pausePanelRoot, true);
             SelectFirstInteractable(pausePanelRoot);
         }
@@ -120,6 +117,7 @@ public sealed class PauseMenuController : MonoBehaviour
             SetActive(exitConfirmationPanelRoot, false);
             SetActive(settingsPanelRoot, false);
             SetActive(pausePanelRoot, false);
+            SetActive(retryButton != null ? retryButton.gameObject : null, true);
             SetPauseMenuButtonsInteractable(true);
         }
 
@@ -134,6 +132,10 @@ public sealed class PauseMenuController : MonoBehaviour
         SetActive(settingsPanelRoot, false);
         SetActive(exitConfirmationPanelRoot, false);
         SetPauseMenuButtonsInteractable(true);
+        if (isPaused)
+            RefreshRetryButtonVisibility();
+        else
+            SetActive(retryButton != null ? retryButton.gameObject : null, true);
         SetActive(pausePanelRoot, isPaused);
 
         if (isPaused)
@@ -153,7 +155,22 @@ public sealed class PauseMenuController : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Pause)
             return;
 
+        if (GameManager.Instance.StateBeforePause == GameState.Cinematic)
+            return;
+
         GameManager.Instance.RestartCurrentSession();
+    }
+
+    private void RefreshRetryButtonVisibility()
+    {
+        bool isCinematicPause =
+            GameManager.Instance != null &&
+            GameManager.Instance.StateBeforePause == GameState.Cinematic;
+
+        SetActive(
+            retryButton != null ? retryButton.gameObject : null,
+            !isCinematicPause
+        );
     }
 
     private void OpenSettings()
@@ -216,18 +233,6 @@ public sealed class PauseMenuController : MonoBehaviour
         SetActive(exitConfirmationPanelRoot, false);
         SetActive(settingsPanelRoot, false);
         SetPauseMenuButtonsInteractable(true);
-
-        // This behaviour is configurable. The default matches the current project behaviour:
-        // canceling the exit dialog closes the pause UI and resumes the previous state.
-        if (resumeWhenCancelingExit &&
-            GameManager.Instance != null &&
-            GameManager.Instance.CurrentState == GameState.Pause)
-        {
-            GameManager.Instance.ResumeGame();
-            return;
-        }
-
-        // Alternative behaviour: stay paused and return to the pause menu.
         SetActive(pausePanelRoot, true);
         SelectFirstInteractable(pausePanelRoot);
     }
@@ -238,6 +243,13 @@ public sealed class PauseMenuController : MonoBehaviour
         {
             Debug.LogError("[PauseMenuController] GameManager.Instance is null; cannot return to MainMenu.", this);
             return;
+        }
+
+        if (GameManager.Instance.StateBeforePause == GameState.Cinematic)
+        {
+            DialogueManager dialogueManager = FindObjectOfType<DialogueManager>();
+            if (dialogueManager != null)
+                dialogueManager.SaveCurrentStoryCheckpoint();
         }
 
         GameManager.Instance.ExitToMainMenu();

@@ -3,6 +3,14 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+public enum StoryCheckpointStage
+{
+    None = 0,
+    Intro = 1,
+    Gameplay = 2,
+    Outro = 3
+}
+
 public class ProgressionManager : MonoBehaviour
 {
     public static ProgressionManager Instance;
@@ -16,6 +24,20 @@ public class ProgressionManager : MonoBehaviour
     [SerializeField] private string creditsSceneName = "Credits";
 
     public Level_Scriptable CurrentLevel { get; private set; }
+
+    [Header("Story Checkpoint (Runtime)")]
+    public bool HasStoryCheckpoint => storyCheckpointStage != StoryCheckpointStage.None;
+    public StoryCheckpointStage StoryStage => storyCheckpointStage;
+    public string StoryCheckpointLevelID => storyCheckpointLevelID;
+    public string StoryCheckpointNodeID => storyCheckpointNodeID;
+    public float StoryCheckpointRemainingDelay => storyCheckpointRemainingDelay;
+    public bool StoryCheckpointDialogueEnded => storyCheckpointDialogueEnded;
+
+    private StoryCheckpointStage storyCheckpointStage = StoryCheckpointStage.None;
+    private string storyCheckpointLevelID = string.Empty;
+    private string storyCheckpointNodeID = string.Empty;
+    private float storyCheckpointRemainingDelay;
+    private bool storyCheckpointDialogueEnded;
 
     private readonly HashSet<string> _activeFlags = new HashSet<string>();
     private readonly HashSet<string> _discoveredLevelIDs = new HashSet<string>();
@@ -32,6 +54,11 @@ public class ProgressionManager : MonoBehaviour
     private const string CompletedLevelsKey = "CompletedLevels";
     private const string BestStarsKey = "BestStars";
     private const string BestTimesKey = "BestTimes";
+    private const string StoryCheckpointStageKey = "StoryCheckpointStage";
+    private const string StoryCheckpointLevelKey = "StoryCheckpointLevel";
+    private const string StoryCheckpointNodeKey = "StoryCheckpointNode";
+    private const string StoryCheckpointDelayKey = "StoryCheckpointDelay";
+    private const string StoryCheckpointDialogueEndedKey = "StoryCheckpointDialogueEnded";
 
     public bool RegisterLevelCompletionTime(
         Level_Scriptable level,
@@ -433,6 +460,22 @@ public class ProgressionManager : MonoBehaviour
 
     // ── Progresión ───────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Starts a fresh narrative playthrough while preserving permanent records:
+    /// discovered/completed levels, best stars and best times.
+    /// </summary>
+    public void StartNewStory()
+    {
+        _activeFlags.Clear();
+        _pendingCompletionTime = -1f;
+        CurrentLevel = startingLevel;
+        ClearStoryCheckpoint(false);
+        DiscoverStartingLevelIfNeeded();
+        SaveProgress();
+
+        Debug.Log("[Progression] Nueva historia iniciada. Se conservaron estadísticas y desbloqueos.");
+    }
+
     public void ResetProgress()
     {
         _activeFlags.Clear();
@@ -442,6 +485,7 @@ public class ProgressionManager : MonoBehaviour
         _bestTimeByLevelID.Clear();
 
         _pendingCompletionTime = -1f;
+        ClearStoryCheckpoint(false);
 
         CurrentLevel = startingLevel;
 
@@ -509,6 +553,7 @@ public class ProgressionManager : MonoBehaviour
 
         if (next == null)
         {
+            ClearStoryCheckpoint(false);
             SaveProgress();
 
             if (GameManager.Instance != null)
@@ -537,6 +582,7 @@ public class ProgressionManager : MonoBehaviour
         DiscoverLevel(next);
 
         CurrentLevel = next;
+        SaveStoryCheckpoint(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveProgress();
 
         Debug.Log(
@@ -628,6 +674,7 @@ public class ProgressionManager : MonoBehaviour
         }
 
         CurrentLevel = level;
+        SaveStoryCheckpoint(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveProgress();
 
         if (GameManager.Instance != null)
@@ -682,6 +729,110 @@ public class ProgressionManager : MonoBehaviour
     }
     // ── Persistencia ─────────────────────────────────────────────────────────
 
+    // ── Story checkpoint ────────────────────────────────────────────────────
+
+    public void SaveStoryCheckpoint(
+        StoryCheckpointStage stage,
+        string nodeID,
+        float remainingDelay,
+        bool dialogueEnded = false
+    )
+    {
+        if (stage == StoryCheckpointStage.None)
+        {
+            ClearStoryCheckpoint();
+            return;
+        }
+
+        if (CurrentLevel == null || string.IsNullOrWhiteSpace(CurrentLevel.LevelID))
+        {
+            Debug.LogWarning("[Progression] No se pudo guardar el checkpoint: CurrentLevel no es válido.");
+            return;
+        }
+
+        storyCheckpointStage = stage;
+        storyCheckpointLevelID = CurrentLevel.LevelID;
+        storyCheckpointNodeID = string.IsNullOrWhiteSpace(nodeID) ? string.Empty : nodeID.Trim();
+        storyCheckpointRemainingDelay = Mathf.Max(0f, remainingDelay);
+        storyCheckpointDialogueEnded = dialogueEnded;
+
+        WriteStoryCheckpointPrefs();
+    }
+
+    public void SaveStoryCheckpointRemainingDelay(float remainingDelay)
+    {
+        if (!HasStoryCheckpoint || storyCheckpointStage == StoryCheckpointStage.Gameplay)
+            return;
+
+        storyCheckpointRemainingDelay = Mathf.Max(0f, remainingDelay);
+        PlayerPrefs.SetFloat(StoryCheckpointDelayKey, storyCheckpointRemainingDelay);
+        PlayerPrefs.Save();
+    }
+
+    public void ClearStoryCheckpoint(bool saveImmediately = true)
+    {
+        storyCheckpointStage = StoryCheckpointStage.None;
+        storyCheckpointLevelID = string.Empty;
+        storyCheckpointNodeID = string.Empty;
+        storyCheckpointRemainingDelay = 0f;
+        storyCheckpointDialogueEnded = false;
+
+        PlayerPrefs.DeleteKey(StoryCheckpointStageKey);
+        PlayerPrefs.DeleteKey(StoryCheckpointLevelKey);
+        PlayerPrefs.DeleteKey(StoryCheckpointNodeKey);
+        PlayerPrefs.DeleteKey(StoryCheckpointDelayKey);
+        PlayerPrefs.DeleteKey(StoryCheckpointDialogueEndedKey);
+
+        if (saveImmediately)
+            PlayerPrefs.Save();
+    }
+
+    public bool HasCheckpointForStage(StoryCheckpointStage expectedStage)
+    {
+        return HasStoryCheckpoint && storyCheckpointStage == expectedStage &&
+               CurrentLevel != null && storyCheckpointLevelID == CurrentLevel.LevelID;
+    }
+
+    private void WriteStoryCheckpointPrefs()
+    {
+        PlayerPrefs.SetInt(StoryCheckpointStageKey, (int)storyCheckpointStage);
+        PlayerPrefs.SetString(StoryCheckpointLevelKey, storyCheckpointLevelID ?? string.Empty);
+        PlayerPrefs.SetString(StoryCheckpointNodeKey, storyCheckpointNodeID ?? string.Empty);
+        PlayerPrefs.SetFloat(StoryCheckpointDelayKey, storyCheckpointRemainingDelay);
+        PlayerPrefs.SetInt(StoryCheckpointDialogueEndedKey, storyCheckpointDialogueEnded ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+
+    private void LoadStoryCheckpoint()
+    {
+        storyCheckpointStage = StoryCheckpointStage.None;
+        storyCheckpointLevelID = string.Empty;
+        storyCheckpointNodeID = string.Empty;
+        storyCheckpointRemainingDelay = 0f;
+        storyCheckpointDialogueEnded = false;
+
+        int savedStage = PlayerPrefs.GetInt(StoryCheckpointStageKey, 0);
+        if (!System.Enum.IsDefined(typeof(StoryCheckpointStage), savedStage) ||
+            savedStage == (int)StoryCheckpointStage.None)
+            return;
+
+        string savedLevelID = PlayerPrefs.GetString(StoryCheckpointLevelKey, string.Empty);
+        Level_Scriptable checkpointLevel = FindLevelByIDOrName(savedLevelID);
+        if (checkpointLevel == null)
+        {
+            Debug.LogWarning($"[Progression] Checkpoint descartado: no se encontró el nivel '{savedLevelID}'.");
+            ClearStoryCheckpoint();
+            return;
+        }
+
+        storyCheckpointStage = (StoryCheckpointStage)savedStage;
+        storyCheckpointLevelID = checkpointLevel.LevelID;
+        storyCheckpointNodeID = PlayerPrefs.GetString(StoryCheckpointNodeKey, string.Empty);
+        storyCheckpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(StoryCheckpointDelayKey, 0f));
+        storyCheckpointDialogueEnded = PlayerPrefs.GetInt(StoryCheckpointDialogueEndedKey, 0) == 1;
+        CurrentLevel = checkpointLevel;
+    }
+
     public void SaveProgress()
     {
         if (CurrentLevel != null)
@@ -718,6 +869,8 @@ public class ProgressionManager : MonoBehaviour
 
         if (CurrentLevel == null)
             CurrentLevel = startingLevel;
+
+        LoadStoryCheckpoint();
 
         DiscoverStartingLevelIfNeeded();
 

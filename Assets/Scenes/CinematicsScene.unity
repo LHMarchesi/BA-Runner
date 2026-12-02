@@ -5090,7 +5090,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MenuButton
   button: {fileID: 595438464}
   indicatorPoint: {fileID: 595438468}
-  useGlobalIndicator: 1
+  useGlobalIndicator: 0
 --- !u!222 &595438467
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5674,7 +5674,6 @@ MonoBehaviour:
   settingsBackButton: {fileID: 560155145}
   confirmExitButton: {fileID: 1334831838}
   cancelExitButton: {fileID: 595438464}
-  resumeWhenCancelingExit: 0
   allowEscapeKey: 1
 --- !u!114 &673214194
 MonoBehaviour:
@@ -11054,7 +11053,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MenuButton
   button: {fileID: 1334831838}
   indicatorPoint: {fileID: 1334831834}
-  useGlobalIndicator: 1
+  useGlobalIndicator: 0
 --- !u!114 &1334831836
 MonoBehaviour:
   m_ObjectHideFlags: 0

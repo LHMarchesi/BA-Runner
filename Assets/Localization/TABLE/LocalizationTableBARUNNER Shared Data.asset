@@ -999,6 +999,18 @@ MonoBehaviour:
     m_Key: UI_ENGLISH_EEUU_LANGUAGE
     m_Metadata:
       m_Items: []
+  - m_Id: 42349299028258816
+    m_Key: UI_CHOOSE_OPTION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840064
+    m_Key: MENU_CONTINUE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840065
+    m_Key: MENU_STORY
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

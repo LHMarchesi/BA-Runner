@@ -1002,6 +1002,18 @@ MonoBehaviour:
     m_Localized: 'COMPLETED IN: '
     m_Metadata:
       m_Items: []
+  - m_Id: 42349299028258816
+    m_Localized: 'CHOOSE AN OPTION:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840064
+    m_Localized: CONTINUE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840065
+    m_Localized: STORY MODE
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

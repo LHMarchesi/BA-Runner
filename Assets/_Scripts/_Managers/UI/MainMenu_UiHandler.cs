@@ -3,6 +3,8 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -57,6 +59,14 @@ public class MainMenu_UiHandler : MonoBehaviour
     // =========================================================
     // MAIN MENU
     // =========================================================
+
+    [Header("Story Button Localization")]
+    [SerializeField] private string localizationTable = "LocalizationTableBARUNNER";
+    [SerializeField] private string storyEntryKey = "MENU_STORY";
+    [SerializeField] private string continueEntryKey = "MENU_CONTINUE";
+
+    private TMP_Text storyButtonLabel;
+    private Coroutine storyLabelLocalizationCoroutine;
 
     [Header("Main Menu")]
     [Tooltip(
@@ -419,7 +429,7 @@ public class MainMenu_UiHandler : MonoBehaviour
     // VIDEO READY
     // =========================================================
 
-  
+
 
 
     private IEnumerator WaitForVideoPrepared(
@@ -470,7 +480,171 @@ public class MainMenu_UiHandler : MonoBehaviour
     // =========================================================
     public void ResetProgession()
     {
-        ProgressionManager.Instance.ResetProgress();
+        if (ProgressionManager.Instance != null)
+            ProgressionManager.Instance.ResetProgress();
+    }
+
+    private void PrepareStoryButton(Button button)
+    {
+        if (button == null)
+            return;
+
+        button.gameObject.SetActive(false);
+        button.interactable = false;
+        button.onClick.AddListener(StartStoryFromMenu);
+    }
+
+    private void RefreshStoryButtonLabel()
+    {
+        if (buttons == null || buttons.Length == 0 || buttons[0] == null)
+            return;
+
+        if (storyButtonLabel == null)
+            storyButtonLabel = buttons[0].GetComponentInChildren<TMP_Text>(true);
+
+        if (storyButtonLabel == null)
+        {
+            Debug.LogWarning(
+                "[MainMenu] El botón Historia no tiene un TMP_Text hijo asignado.",
+                this
+            );
+            return;
+        }
+
+        bool canContinue =
+            ProgressionManager.Instance != null &&
+            ProgressionManager.Instance.HasStoryCheckpoint;
+
+        string entryKey = canContinue
+            ? continueEntryKey
+            : storyEntryKey;
+
+        if (storyLabelLocalizationCoroutine != null)
+        {
+            StopCoroutine(storyLabelLocalizationCoroutine);
+            storyLabelLocalizationCoroutine = null;
+        }
+
+        storyLabelLocalizationCoroutine = StartCoroutine(
+            RefreshStoryButtonLabelRoutine(
+                entryKey,
+                canContinue ? "Continuar" : "Historia"
+            )
+        );
+    }
+
+    private IEnumerator RefreshStoryButtonLabelRoutine(
+        string entryKey,
+        string fallbackText
+    )
+    {
+        // Wait until Unity Localization has initialized its selected locale and tables.
+        yield return LocalizationSettings.InitializationOperation;
+
+        if (storyButtonLabel == null)
+        {
+            storyLabelLocalizationCoroutine = null;
+            yield break;
+        }
+
+        if (string.IsNullOrWhiteSpace(localizationTable) ||
+            string.IsNullOrWhiteSpace(entryKey))
+        {
+            Debug.LogWarning(
+                "[MainMenu] Falta configurar la tabla o la Entry Key de localización del botón Historia.",
+                this
+            );
+            storyButtonLabel.text = fallbackText;
+            storyLabelLocalizationCoroutine = null;
+            yield break;
+        }
+
+        string localizedText =
+            LocalizationSettings.StringDatabase.GetLocalizedString(
+                localizationTable,
+                entryKey
+            );
+
+        if (string.IsNullOrWhiteSpace(localizedText) || localizedText == entryKey)
+        {
+            Debug.LogWarning(
+                $"[MainMenu] No se encontró la entrada '{entryKey}' en la tabla '{localizationTable}'. Se usará '{fallbackText}'.",
+                this
+            );
+            localizedText = fallbackText;
+        }
+
+        storyButtonLabel.text = localizedText;
+        storyLabelLocalizationCoroutine = null;
+    }
+
+    private void OnSelectedLocaleChanged(Locale locale)
+    {
+        // Refresh the dynamic label whenever the player changes language.
+        RefreshStoryButtonLabel();
+    }
+
+    private void StartStoryFromMenu()
+    {
+        if (isTransitioning)
+            return;
+
+        if (ProgressionManager.Instance == null)
+        {
+            Debug.LogError("[MainMenu] ProgressionManager.Instance es null.");
+            return;
+        }
+
+        if (transition == null)
+        {
+            Debug.LogError("[MainMenu] SceneTransition no está asignado.");
+            return;
+        }
+
+        SceneTransition.transitionTo target;
+        if (!ProgressionManager.Instance.HasStoryCheckpoint)
+        {
+            // Start a new narrative run, but keep persistent records and unlocks.
+            ProgressionManager.Instance.StartNewStory();
+            if (GameManager.Instance != null)
+                GameManager.Instance.IsOutro = false;
+
+            target = SceneTransition.transitionTo.Cinematics;
+        }
+        else
+        {
+            switch (ProgressionManager.Instance.StoryStage)
+            {
+                case StoryCheckpointStage.Intro:
+                    if (GameManager.Instance != null)
+                        GameManager.Instance.IsOutro = false;
+                    target = SceneTransition.transitionTo.Cinematics;
+                    break;
+
+                case StoryCheckpointStage.Outro:
+                    if (GameManager.Instance != null)
+                        GameManager.Instance.IsOutro = true;
+                    target = SceneTransition.transitionTo.Cinematics;
+                    break;
+
+                case StoryCheckpointStage.Gameplay:
+                    if (GameManager.Instance != null)
+                        GameManager.Instance.IsOutro = false;
+                    target = SceneTransition.transitionTo.Gameplay;
+                    break;
+
+                default:
+                    Debug.LogWarning("[MainMenu] Checkpoint inválido. Se iniciará una historia nueva.");
+                    ProgressionManager.Instance.StartNewStory();
+                    if (GameManager.Instance != null)
+                        GameManager.Instance.IsOutro = false;
+                    target = SceneTransition.transitionTo.Cinematics;
+                    break;
+            }
+        }
+
+        isTransitioning = true;
+        transition.StartTransition(target);
     }
     private void PrepareMainMenu()
     {
@@ -488,14 +662,8 @@ public class MainMenu_UiHandler : MonoBehaviour
         }
 
 
-        // HISTORIA
-
-        PrepareSceneButton(
-            buttons[0],
-            SceneTransition.transitionTo.Cinematics
-        );
-
-        buttons[0].onClick.AddListener(ResetProgession);
+        // HISTORIA: Nueva historia o Continuar según el checkpoint.
+        PrepareStoryButton(buttons[0]);
 
         // SURVIVAL
 
@@ -679,6 +847,9 @@ public class MainMenu_UiHandler : MonoBehaviour
             .Register(
                 onEnterMenuBinding
             );
+
+        LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+        LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
     }
 
 
@@ -689,6 +860,13 @@ public class MainMenu_UiHandler : MonoBehaviour
                 onEnterMenuBinding
             );
 
+        LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
+        if (storyLabelLocalizationCoroutine != null)
+        {
+            StopCoroutine(storyLabelLocalizationCoroutine);
+            storyLabelLocalizationCoroutine = null;
+        }
 
         if (modeSelectVideo != null)
         {
@@ -903,6 +1081,7 @@ public class MainMenu_UiHandler : MonoBehaviour
             true
         );
 
+        RefreshStoryButtonLabel();
 
         SetMainButtonsInteractable(
             true
@@ -1372,7 +1551,7 @@ public class MainMenu_UiHandler : MonoBehaviour
     private IEnumerator AnimateVideo(
         VideoPlayer videoPlayer,
         RawImage rawImage,
-        Image loadingImage, 
+        Image loadingImage,
         TextMeshProUGUI loadingText = null
     )
     {

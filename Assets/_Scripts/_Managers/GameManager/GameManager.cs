@@ -110,6 +110,19 @@ public class GameManager : MonoBehaviour
 
         ClearPauseSnapshotForTerminalTransition();
         IsOutro = true;
+
+        // The story has left Gameplay and is now waiting to enter this level's Outro.
+        // Save this transition before WinState/UI can be interrupted by an app exit.
+        if (ProgressionManager.Instance != null)
+        {
+            ProgressionManager.Instance.SaveStoryCheckpoint(
+                StoryCheckpointStage.Outro,
+                string.Empty,
+                0f,
+                false
+            );
+        }
+
         ChangeState(GameState.Win);
     }
 

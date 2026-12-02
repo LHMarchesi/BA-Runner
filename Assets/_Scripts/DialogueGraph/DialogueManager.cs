@@ -50,6 +50,10 @@ public class DialogueManager : MonoBehaviour
 
     private int inputBlockedUntilFrame = -1;
 
+    private float activeDelayRemaining;
+    private float checkpointSaveTimer;
+    private string lastDisplayedNodeID = string.Empty;
+
     private void Start()
     {
         dialogueEnded = false;
@@ -153,6 +157,24 @@ public class DialogueManager : MonoBehaviour
 
         isOutro = GameManager.Instance.IsOutro;
 
+        if (ProgressionManager.Instance != null)
+        {
+            StoryCheckpointStage expectedStage =
+                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro;
+
+            // Do not overwrite a valid checkpoint when entering Cinematics to continue.
+            // A new level/brand-new story already has an empty checkpoint for its stage.
+            if (!ProgressionManager.Instance.HasCheckpointForStage(expectedStage))
+            {
+                ProgressionManager.Instance.SaveStoryCheckpoint(
+                    expectedStage,
+                    string.Empty,
+                    0f,
+                    false
+                );
+            }
+        }
+
         SetRuntimeGraphFromLevel();
         PlayCinematicMusic();
 
@@ -238,15 +260,38 @@ public class DialogueManager : MonoBehaviour
 
         ValidateGraphConnections();
 
+        StoryCheckpointStage expectedStage =
+            isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro;
+
+        ProgressionManager progression = ProgressionManager.Instance;
+        bool canRestoreCheckpoint =
+            progression != null &&
+            progression.HasCheckpointForStage(expectedStage) &&
+            !string.IsNullOrWhiteSpace(progression.StoryCheckpointNodeID) &&
+            nodeLookup.ContainsKey(progression.StoryCheckpointNodeID);
+
+        if (canRestoreCheckpoint)
+        {
+            Debug.Log(
+                $"[Dialogue] Restaurando checkpoint: " +
+                $"{expectedStage} / {progression.StoryCheckpointNodeID} / " +
+                $"Delay restante: {progression.StoryCheckpointRemainingDelay:F2}s"
+            );
+
+            ShowDialogue(
+                progression.StoryCheckpointNodeID,
+                progression.StoryCheckpointRemainingDelay,
+                progression.StoryCheckpointDialogueEnded
+            );
+            return;
+        }
+
         if (!string.IsNullOrWhiteSpace(CurrentRuntimeGraph.EntryNodeID))
         {
-            ShowDialogue(
-                CurrentRuntimeGraph.EntryNodeID.Trim()
-            );
+            ShowDialogue(CurrentRuntimeGraph.EntryNodeID.Trim());
         }
         else
         {
-
             EndDialogue();
         }
     }
@@ -293,7 +338,7 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private void ShowDialogue(string nodeID)
+    private void ShowDialogue(string nodeID, float restoreRemainingDelay = -1f, bool resumeAsDialogueEnded = false)
     {
 
 
@@ -325,9 +370,10 @@ public class DialogueManager : MonoBehaviour
         StopPendingNodeSound();
         StopCurrentNodeSFX();
         currentNode = node;
+        lastDisplayedNodeID = currentNode.NodeID;
         dialogueEnded = false;
-
-
+        activeDelayRemaining = currentNode.Delay;
+        checkpointSaveTimer = 0f;
 
         if (dialoguePanel != null)
         {
@@ -358,10 +404,29 @@ public class DialogueManager : MonoBehaviour
                 GetLocalizedText(currentNode.DialogueText);
         }
 
-        PlayNodeAudio(currentNode);
+        if (!resumeAsDialogueEnded)
+            PlayNodeAudio(currentNode);
 
+        ProgressionManager progression = ProgressionManager.Instance;
+        if (progression != null)
+        {
+            progression.SaveStoryCheckpoint(
+                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+                currentNode.NodeID,
+                Mathf.Max(0f, restoreRemainingDelay >= 0f ? restoreRemainingDelay : currentNode.Delay),
+                resumeAsDialogueEnded
+            );
+        }
 
         ClearChoiceButtons();
+        if (ChooseOptionText != null)
+            ChooseOptionText.gameObject.SetActive(false);
+
+        if (resumeAsDialogueEnded)
+        {
+            EndDialogue();
+            return;
+        }
 
         List<ChoiceData> availableChoices =
             GetAvailableChoices(
@@ -380,12 +445,12 @@ public class DialogueManager : MonoBehaviour
 
         if (currentNode.Delay > 0f)
         {
-            autoAdvanceCoroutine =
-                StartCoroutine(
-                    AutoAdvanceCoroutine(
-                        currentNode.Delay
-                    )
-                );
+            float delayToUse = restoreRemainingDelay >= 0f
+                ? Mathf.Clamp(restoreRemainingDelay, 0f, currentNode.Delay)
+                : currentNode.Delay;
+
+            activeDelayRemaining = delayToUse;
+            autoAdvanceCoroutine = StartCoroutine(AutoAdvanceCoroutine(delayToUse));
         }
     }
 
@@ -434,9 +499,6 @@ public class DialogueManager : MonoBehaviour
 
             button.onClick.AddListener(() =>
             {
-                if (IsGamePaused())
-                    return;
-
                 BlockDialogueInputForCurrentFrame();
 
                 if (capturedChoice == null)
@@ -471,6 +533,9 @@ public class DialogueManager : MonoBehaviour
                     choices,
                     choicesAreExclusive
                 );
+
+                // The chosen flags are persisted before navigating to the destination node.
+                SaveCurrentStoryCheckpoint();
 
                 if (capturedChoice.FlagsToSet != null &&
                     capturedChoice.FlagsToSet.Count > 0)
@@ -582,8 +647,22 @@ public class DialogueManager : MonoBehaviour
         StopPendingNodeSound();
         StopCurrentNodeSFX();
         ClearChoiceButtons();
+        if (ChooseOptionText != null)
+            ChooseOptionText.gameObject.SetActive(false);
+
+        if (ProgressionManager.Instance != null &&
+            !string.IsNullOrWhiteSpace(lastDisplayedNodeID))
+        {
+            ProgressionManager.Instance.SaveStoryCheckpoint(
+                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+                lastDisplayedNodeID,
+                0f,
+                true
+            );
+        }
 
         currentNode = null;
+        activeDelayRemaining = 0f;
         dialogueEnded = true;
         isTransitioning = false;
 
@@ -707,33 +786,55 @@ public class DialogueManager : MonoBehaviour
     )
     {
         float elapsed = 0f;
+        float saveTimer = 0f;
+        float safeDelay = Mathf.Max(0f, delay);
+        activeDelayRemaining = safeDelay;
+
+        float originalDelay = currentNode != null
+            ? Mathf.Max(0f, currentNode.Delay)
+            : safeDelay;
+        float elapsedBeforeRestore = Mathf.Max(0f, originalDelay - safeDelay);
 
         if (delayProgressBar != null)
         {
             delayProgressBar.gameObject.SetActive(true);
-            delayProgressBar.value = 0f;
+            delayProgressBar.value = originalDelay <= 0f
+                ? 1f
+                : Mathf.Clamp01(elapsedBeforeRestore / originalDelay);
         }
 
-        while (elapsed < delay)
+        while (elapsed < safeDelay)
         {
-            elapsed += Time.deltaTime;
+            float delta = Time.deltaTime;
+            elapsed += delta;
+            activeDelayRemaining = Mathf.Max(0f, safeDelay - elapsed);
 
             if (delayProgressBar != null)
             {
-                delayProgressBar.value =
-                    Mathf.Clamp01(elapsed / delay);
+                delayProgressBar.value = originalDelay <= 0f
+                    ? 1f
+                    : Mathf.Clamp01((elapsedBeforeRestore + elapsed) / originalDelay);
+            }
+
+            // Save at a low cadence. Time.unscaledDeltaTime lets the checkpoint
+            // remain current while Time.timeScale is zero in the Pause menu.
+            saveTimer += Time.unscaledDeltaTime;
+            if (saveTimer >= 1f)
+            {
+                saveTimer = 0f;
+                SaveCurrentStoryCheckpoint();
             }
 
             yield return null;
         }
 
+        activeDelayRemaining = 0f;
+        SaveCurrentStoryCheckpoint();
+
         if (delayProgressBar != null)
-        {
             delayProgressBar.gameObject.SetActive(false);
-        }
 
         autoAdvanceCoroutine = null;
-
         AdvanceNode();
     }
 
@@ -1247,8 +1348,7 @@ public class DialogueManager : MonoBehaviour
 
     private void HandleContinueButton()
     {
-        if (IsGamePaused())
-            return;
+
 
         if (IsDialogueInputBlocked())
         {
@@ -1305,11 +1405,6 @@ public class DialogueManager : MonoBehaviour
 
         continueTransitionCoroutine = null;
 
-        if (IsGamePaused())
-        {
-            RestoreContinueButton();
-            yield break;
-        }
 
         try
         {
@@ -1364,71 +1459,121 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        GameManager.Instance.ChangeState(
-            GameState.Playing
-        );
+        if (ProgressionManager.Instance != null)
+        {
+            ProgressionManager.Instance.SaveStoryCheckpoint(
+                StoryCheckpointStage.Gameplay,
+                string.Empty,
+                0f,
+                false
+            );
+        }
 
+        GameManager.Instance.IsOutro = false;
+        GameManager.Instance.ChangeState(GameState.Playing);
         SceneManager.LoadScene("SampleScene");
     }
 
     private void Update()
     {
-        // The EventSystem remains active at Time.timeScale = 0, so block dialogue input explicitly.
-        if (IsGamePaused())
+        if (isTransitioning || IsDialogueInputBlocked() || dialogueEnded || currentNode == null)
             return;
 
-        if (isTransitioning)
+        if (GameManager.Instance != null &&
+            GameManager.Instance.CurrentState == GameState.Pause)
             return;
 
-        if (IsDialogueInputBlocked())
+        if (HasVisibleChoiceButtons())
             return;
 
-        /*
-         * Cuando aparece Continue, solamente su propio onClick
-         * puede iniciar la transición. Esto evita reutilizar el
-         * clic o Submit de la elección.
-         */
-        if (dialogueEnded)
+        if (Touchscreen.current == null ||
+            !Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
             return;
 
-        if (currentNode == null)
+        Vector2 touchPosition =
+            Touchscreen.current.primaryTouch.position.ReadValue();
+
+        if (IsTouchOverChoiceButton(touchPosition))
             return;
 
-        bool hasChoices =
-            currentNode.Choices != null &&
-            currentNode.Choices.Count > 0;
-
-        if (hasChoices)
-            return;
-
-        bool mousePressed =
-            Mouse.current != null &&
-            Mouse.current.leftButton.wasPressedThisFrame;
-
-        bool keyboardPressed =
-            Keyboard.current != null &&
-            (
-                Keyboard.current.enterKey.wasPressedThisFrame ||
-                Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
-                Keyboard.current.spaceKey.wasPressedThisFrame
-            );
-
-        if (!mousePressed &&
-            !keyboardPressed)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(
-                currentNode.NextNodeID
-            ))
-        {
+        if (string.IsNullOrWhiteSpace(currentNode.NextNodeID))
             EndDialogue();
-        }
         else
-        {
             AdvanceNode();
+    }
+
+    private bool HasVisibleChoiceButtons()
+    {
+        if (choiceButtons == null)
+            return false;
+
+        foreach (Button button in choiceButtons)
+        {
+            if (button != null &&
+                button.gameObject.activeInHierarchy &&
+                button.interactable)
+                return true;
         }
+
+        return false;
+    }
+
+    private bool IsTouchOverChoiceButton(Vector2 screenPosition)
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        PointerEventData pointerData =
+            new PointerEventData(EventSystem.current)
+            {
+                position = screenPosition
+            };
+
+        List<RaycastResult> raycastResults =
+            new List<RaycastResult>();
+
+        EventSystem.current.RaycastAll(pointerData, raycastResults);
+
+        foreach (RaycastResult result in raycastResults)
+        {
+            Button hitButton = result.gameObject.GetComponentInParent<Button>();
+            if (hitButton == null)
+                continue;
+
+            foreach (Button choiceButton in choiceButtons)
+            {
+                if (choiceButton != null &&
+                    choiceButton.gameObject.activeInHierarchy &&
+                    hitButton == choiceButton)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void SaveCurrentStoryCheckpoint()
+    {
+        if (ProgressionManager.Instance == null || currentNode == null)
+            return;
+
+        ProgressionManager.Instance.SaveStoryCheckpoint(
+            isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+            currentNode.NodeID,
+            activeDelayRemaining,
+            false
+        );
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus)
+            SaveCurrentStoryCheckpoint();
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveCurrentStoryCheckpoint();
     }
 
     private void BlockDialogueInputForCurrentFrame()
@@ -1441,12 +1586,6 @@ public class DialogueManager : MonoBehaviour
     {
         return Time.frameCount <=
                inputBlockedUntilFrame;
-    }
-
-    private bool IsGamePaused()
-    {
-        return GameManager.Instance != null &&
-               GameManager.Instance.CurrentState == GameState.Pause;
     }
 
     private void ClearCurrentSelection()

@@ -1002,6 +1002,18 @@ MonoBehaviour:
     m_Localized: 'COMPLETADO EN: '
     m_Metadata:
       m_Items: []
+  - m_Id: 42349299028258816
+    m_Localized: 'ELIGE UNA OPCION: '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840064
+    m_Localized: CONTINUAR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42349552938840065
+    m_Localized: HISTORIA
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
