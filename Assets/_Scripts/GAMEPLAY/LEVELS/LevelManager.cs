@@ -109,21 +109,34 @@ public class LevelManager : MonoBehaviour
         }
     }
 
+
     private void RaiseEnvironmentChanged(EnvironmentProfile profile)
     {
+        // A stage without an EnvironmentProfile must preserve
+        // the currently active environment and its running sequences.
         if (profile == null)
         {
-            Debug.LogWarning(
-                $"[LevelManager] Stage '{currentStage.stageName}' has no EnvironmentProfile assigned.",
-                this);
+            string stageName = currentStage != null
+                ? currentStage.stageName
+                : "Unknown";
+
+            Debug.Log(
+                $"[LevelManager] Stage '{stageName}' has no EnvironmentProfile. " +
+                "Keeping the current environment and its running sequences.",
+                this
+            );
+
+            return;
         }
 
         EventBus<OnRoadEnvironmentChanged>.Raise(
             new OnRoadEnvironmentChanged
             {
                 environmentPreset = profile
-            });
+            }
+        );
     }
+
 
     private void ShowSpeedSign(LevelStage stage)
     {

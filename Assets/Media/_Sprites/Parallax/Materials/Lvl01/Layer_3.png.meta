@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 47fbc121a838f454a871208c5ae0e135
+guid: 70b43f1cdc7144148af16eeb1af40835
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2660218035195210372
-    second: Layer_4_0
+      213: -5489647316660717944
+    second: Layer_3_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -96,17 +96,43 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Layer_4_0
+      name: Layer_3_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 34
         width: 3768
-        height: 858
+        height: 1029
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 48ae5e4653efae420800000000000000
-      internalID: 2660218035195210372
+      spriteID: 886f244d9dad0d3b0800000000000000
+      internalID: -5489647316660717944
       vertices: []
       indices: 
       edges: []
@@ -135,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Layer_4_0: 2660218035195210372
+      Layer_3_0: -5489647316660717944
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

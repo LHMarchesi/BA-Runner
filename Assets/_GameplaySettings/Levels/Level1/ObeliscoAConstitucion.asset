@@ -21,22 +21,22 @@ MonoBehaviour:
     direction: 0
   layer1:
     materials:
-    - {fileID: 2100000, guid: bb4fb5347a62a3e46a7a80db41a2530c, type: 2}
+    - {fileID: 2100000, guid: 86e4d22d763826e4f860939759ef2581, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 1
+    direction: 0
+  layer2:
+    materials:
+    - {fileID: 2100000, guid: 7e5f88ae24183564b9bc65189f94561e, type: 2}
     startingMaterialIndex: 0
     loopMaterials: 1
     speed: 0.6
     direction: 0
-  layer2:
+  layer3:
     materials:
-    - {fileID: 2100000, guid: 394b28aa9cc9d4542a5a87dcdf79fb9d, type: 2}
+    - {fileID: 2100000, guid: ffbea047f9925bd4fb81f3b7b3dcfd65, type: 2}
     startingMaterialIndex: 0
     loopMaterials: 1
     speed: 0.4
-    direction: 0
-  layer3:
-    materials:
-    - {fileID: 2100000, guid: 5384aaee1fcf2564aa33b05ce9c5734b, type: 2}
-    startingMaterialIndex: 0
-    loopMaterials: 1
-    speed: 0.2
     direction: 0
