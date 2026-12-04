@@ -26,7 +26,7 @@ public class SceneTransition : MonoBehaviour
         LevelSelector,
 
         /*
-         * Nuevo destino genérico.
+         * Nuevo destino genÃ©rico.
          */
         Survival,
 
@@ -80,6 +80,30 @@ public class SceneTransition : MonoBehaviour
     // =========================================================
 
     private bool transitioning;
+
+    /// <summary>Returns the serialized default destination for scene-level routing.</summary>
+    public transitionTo DefaultTarget => defaultTarget;
+
+    /// <summary>
+    /// Finds the active transition component whose default destination matches the
+    /// requested target. This avoids accidentally selecting the Gameplay/Survival fade.
+    /// </summary>
+    public static SceneTransition FindForTarget(transitionTo target)
+    {
+        SceneTransition[] transitions = FindObjectsOfType<SceneTransition>(true);
+
+        for (int i = 0; i < transitions.Length; i++)
+        {
+            SceneTransition candidate = transitions[i];
+            if (candidate == null || !candidate.isActiveAndEnabled)
+                continue;
+
+            if (candidate.defaultTarget == target)
+                return candidate;
+        }
+
+        return null;
+    }
 
 
     // =========================================================
@@ -177,6 +201,16 @@ public class SceneTransition : MonoBehaviour
 
             yield break;
         }
+
+
+        // -----------------------------------------------------
+        // RESTORE TIME BEFORE ENTERING THE DESTINATION
+        // -----------------------------------------------------
+
+        // Fade uses unscaled time, so it can finish while the game is paused.
+        // Restore the clock only after the fade, before the destination scene starts.
+        if (target != transitionTo.Exit)
+            Time.timeScale = 1f;
 
 
         // -----------------------------------------------------
@@ -305,6 +339,7 @@ public class SceneTransition : MonoBehaviour
 
             case transitionTo.MainMenu:
 
+                GameManager.Instance.RequestModeSelectionOnNextMenuLoad();
                 GameManager.Instance.ChangeState(
                     GameState.MainMenu
                 );

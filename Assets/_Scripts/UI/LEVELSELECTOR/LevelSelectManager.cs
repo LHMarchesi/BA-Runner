@@ -1,64 +1,49 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 public class LevelSelectManager : MonoBehaviour
 {
     [Header("Nodes")]
-    [SerializeField]
-    private List<LevelNodeUI> levelNodes = new List<LevelNodeUI>();
+    [SerializeField] private List<LevelNodeUI> levelNodes = new List<LevelNodeUI>();
 
     [Header("Connections")]
-    [SerializeField]
-    private List<LevelConnectionUI> levelConnections =
-        new List<LevelConnectionUI>();
+    [SerializeField] private List<LevelConnectionUI> levelConnections = new List<LevelConnectionUI>();
 
-    private Coroutine initialSelectionRoutine;
+    [Header("Mobile Preview")]
+    [SerializeField] private LevelBackgroundController backgroundController;
+
     private bool hasStarted;
 
     private void Awake()
     {
+        if (backgroundController == null)
+            backgroundController = FindObjectOfType<LevelBackgroundController>();
+
         InitializeNodes();
     }
 
     private void Start()
     {
         hasStarted = true;
-
         RefreshLevelSelector();
-        RequestInitialSelection();
+        PreviewFirstAvailableLevel();
     }
 
     private void OnEnable()
     {
-        // OnEnable se ejecuta antes de Start al cargar la escena.
-        // Por eso evitamos inicializar la selección dos veces.
         if (!hasStarted)
             return;
 
         RefreshLevelSelector();
-        RequestInitialSelection();
-    }
-
-    private void OnDisable()
-    {
-        if (initialSelectionRoutine != null)
-        {
-            StopCoroutine(initialSelectionRoutine);
-            initialSelectionRoutine = null;
-        }
+        PreviewFirstAvailableLevel();
     }
 
     private void InitializeNodes()
     {
         foreach (LevelNodeUI node in levelNodes)
         {
-            if (node == null)
-                continue;
-
-            node.Initialize(this);
+            if (node != null)
+                node.Initialize(this);
         }
     }
 
@@ -72,17 +57,13 @@ public class LevelSelectManager : MonoBehaviour
             if (node == null || node.Level == null)
                 continue;
 
-            LevelNodeState state = GetStateForLevel(node.Level);
-
-            node.SetState(state);
+            node.SetState(GetStateForLevel(node.Level));
         }
 
         foreach (LevelConnectionUI connection in levelConnections)
         {
-            if (connection == null)
-                continue;
-
-            connection.Refresh();
+            if (connection != null)
+                connection.Refresh();
         }
     }
 
@@ -91,13 +72,9 @@ public class LevelSelectManager : MonoBehaviour
         if (!ProgressionManager.Instance.IsLevelDiscovered(level))
             return LevelNodeState.Hidden;
 
-        if (
-            ProgressionManager.Instance.CurrentLevel == level &&
-            !ProgressionManager.Instance.IsLevelCompleted(level)
-        )
-        {
+        if (ProgressionManager.Instance.CurrentLevel == level &&
+            !ProgressionManager.Instance.IsLevelCompleted(level))
             return LevelNodeState.Current;
-        }
 
         if (ProgressionManager.Instance.IsLevelCompleted(level))
             return LevelNodeState.Completed;
@@ -105,121 +82,39 @@ public class LevelSelectManager : MonoBehaviour
         return LevelNodeState.Unlocked;
     }
 
-    private void RequestInitialSelection()
+    private void PreviewFirstAvailableLevel()
     {
-        if (!isActiveAndEnabled)
+        if (backgroundController == null)
+            backgroundController = FindObjectOfType<LevelBackgroundController>();
+
+        if (backgroundController == null)
             return;
 
-        if (initialSelectionRoutine != null)
-        {
-            StopCoroutine(initialSelectionRoutine);
-        }
-
-        initialSelectionRoutine =
-            StartCoroutine(SelectInitialLevelRoutine());
-    }
-
-    private IEnumerator SelectInitialLevelRoutine()
-    {
-        // Esperamos un frame para que SetState pueda activar,
-        // desactivar o modificar los botones.
-        yield return null;
-
-        Canvas.ForceUpdateCanvases();
-
-        if (EventSystem.current == null)
-        {
-            Debug.LogWarning(
-                "No se encontró un EventSystem en la escena."
-            );
-
-            initialSelectionRoutine = null;
-            yield break;
-        }
-
-        LevelNodeUI targetNode = FindPreferredNode();
-
-        if (targetNode == null)
-        {
-            Debug.LogWarning(
-                "No se encontró ningún LevelNodeUI seleccionable."
-            );
-
-            initialSelectionRoutine = null;
-            yield break;
-        }
-
-        Button targetButton = GetNavigationButton(targetNode);
-
-        if (targetButton == null)
-        {
-            initialSelectionRoutine = null;
-            yield break;
-        }
-
-        // Limpiamos la selección anterior, especialmente útil
-        // cuando el selector se abre como un panel.
-        EventSystem.current.SetSelectedGameObject(null);
-
-        EventSystem.current.SetSelectedGameObject(
-            targetButton.gameObject
-        );
-
-        initialSelectionRoutine = null;
-    }
-
-    private LevelNodeUI FindPreferredNode()
-    {
         foreach (LevelNodeUI node in levelNodes)
         {
-            if (IsNodeSelectable(node))
+            if (node != null && node.IsMobileInteractable)
             {
-                return node;
+                PreviewLevel(node);
+                return;
             }
         }
-
-        return null;
     }
 
-    private bool IsNodeSelectable(LevelNodeUI node)
+    public void PreviewLevel(LevelNodeUI node)
     {
-        if (node == null)
-            return false;
+        if (node == null || !node.IsMobileInteractable)
+            return;
 
-        if (!node.gameObject.activeInHierarchy)
-            return false;
+        if (backgroundController == null)
+            backgroundController = FindObjectOfType<LevelBackgroundController>();
 
-        Button button = GetNavigationButton(node);
-
-        if (button == null)
-            return false;
-
-        if (!button.gameObject.activeInHierarchy)
-            return false;
-
-        return button.IsInteractable();
-    }
-
-    private Button GetNavigationButton(LevelNodeUI node)
-    {
-        if (node == null)
-            return null;
-
-        MenuButton menuButton =
-            node.GetComponentInChildren<MenuButton>(true);
-
-        if (menuButton == null)
-            return null;
-
-        return menuButton.Button;
+        if (backgroundController != null)
+            backgroundController.ShowPreview(node.BackgroundSprite);
     }
 
     public void SelectLevel(Level_Scriptable level)
     {
-        if (level == null)
-            return;
-
-        if (ProgressionManager.Instance == null)
+        if (level == null || ProgressionManager.Instance == null)
             return;
 
         if (!ProgressionManager.Instance.IsLevelDiscovered(level))

@@ -1,6 +1,5 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class LevelBackgroundController : MonoBehaviour
@@ -23,15 +22,14 @@ public class LevelBackgroundController : MonoBehaviour
     private Image currentBackground;
     private Image nextBackground;
 
-    private LevelNodeUI lastSelectedNode;
     private Coroutine fadeRoutine;
 
     private bool hasShownFirstBackground;
 
     private void Awake()
     {
-        currentBackground = backgroundA;
-        nextBackground = backgroundB;
+        currentBackground = backgroundA != null ? backgroundA : backgroundB;
+        nextBackground = currentBackground == backgroundA ? backgroundB : backgroundA;
 
         PrepareImage(backgroundA);
         PrepareImage(backgroundB);
@@ -46,41 +44,27 @@ public class LevelBackgroundController : MonoBehaviour
             backgroundB.enabled = false;
     }
 
-    private void Update()
+    // Background preview is requested directly from LevelNodeUI after a touch click.
+    private void Update() { }
+
+    public void ShowPreview(Sprite previewSprite)
     {
-        if (
-            EventSystem.current == null ||
-            currentBackground == null ||
-            nextBackground == null
-        )
+        if (previewSprite == null)
+            return;
+
+        if (currentBackground == null)
         {
+            currentBackground = backgroundA != null ? backgroundA : backgroundB;
+            nextBackground = currentBackground == backgroundA ? backgroundB : backgroundA;
+        }
+
+        if (currentBackground == null)
+        {
+            Debug.LogWarning("[LevelBackgroundController] Assign at least one background Image.", this);
             return;
         }
 
-        GameObject selected =
-            EventSystem.current.currentSelectedGameObject;
-
-        if (selected == null)
-            return;
-
-        /*
-         * El Button o MenuButton puede estar en un hijo,
-         * por eso buscamos el LevelNodeUI en los padres.
-         */
-        LevelNodeUI selectedNode =
-            selected.GetComponentInParent<LevelNodeUI>();
-
-        // El objeto seleccionado no es un nivel.
-        // Por ejemplo, puede ser el botón Back.
-        if (selectedNode == null)
-            return;
-
-        if (selectedNode == lastSelectedNode)
-            return;
-
-        lastSelectedNode = selectedNode;
-
-        ShowBackground(selectedNode.BackgroundSprite);
+        ShowBackground(previewSprite);
     }
 
     private void ShowBackground(Sprite newSprite)
@@ -88,11 +72,23 @@ public class LevelBackgroundController : MonoBehaviour
         if (newSprite == null)
             return;
 
+        if (currentBackground == null)
+            return;
+
         if (
             currentBackground.sprite == newSprite &&
             currentBackground.enabled
         )
         {
+            return;
+        }
+
+        if (nextBackground == null)
+        {
+            currentBackground.sprite = newSprite;
+            currentBackground.enabled = true;
+            SetAlpha(currentBackground, 1f);
+            hasShownFirstBackground = true;
             return;
         }
 
@@ -123,13 +119,18 @@ public class LevelBackgroundController : MonoBehaviour
             fadeRoutine = null;
         }
 
+        if (currentBackground == null)
+            return;
+
         currentBackground.sprite = sprite;
         currentBackground.enabled = true;
-
         SetAlpha(currentBackground, 1f);
-        SetAlpha(nextBackground, 0f);
 
-        nextBackground.enabled = false;
+        if (nextBackground != null)
+        {
+            SetAlpha(nextBackground, 0f);
+            nextBackground.enabled = false;
+        }
 
         hasShownFirstBackground = true;
     }
@@ -251,6 +252,5 @@ public class LevelBackgroundController : MonoBehaviour
             fadeRoutine = null;
         }
 
-        lastSelectedNode = null;
     }
 }

@@ -1,10 +1,9 @@
-using DG.Tweening;
+﻿using DG.Tweening;
 using System;
 using System.Collections;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using BARunner.Survival;
 
@@ -79,6 +78,9 @@ public class SurvivalUIManager : MonoBehaviour
         pauseEventBinding = new EventBinding<OnPauseEvent>(OnPauseEventTriggered);
         EventBus<OnPauseEvent>.Register(pauseEventBinding);
 
+        BindButton(retryButton, RetrySurvival);
+        BindButton(menuButton, ReturnToMainMenu);
+
         if (survivalManager == null)
             survivalManager = FindObjectOfType<SurvivalManager>();
 
@@ -143,22 +145,8 @@ public class SurvivalUIManager : MonoBehaviour
 
     private void OnPauseEventTriggered(OnPauseEvent pauseEvent)
     {
-        if (pauseEvent.isPaused)
-        {
-            if (PausePanel == null) return;
-            PausePanel.SetActive(true);
-            Button button = PausePanel.GetComponentInChildren<Button>();
-            if (button != null)
-            {
-                button.Select();
-                if (EventSystem.current != null)
-                    EventSystem.current.SetSelectedGameObject(button.gameObject);
-            }
-        }
-        else if (PausePanel != null)
-        {
-            PausePanel.SetActive(false);
-        }
+        if (PausePanel != null)
+            PausePanel.SetActive(pauseEvent.isPaused);
     }
 
     public void SetDistance(float value)
@@ -308,13 +296,6 @@ public class SurvivalUIManager : MonoBehaviour
             countDown.color = new Color(1f, 1f, 1f, 0f);
         }
 
-        if (retryButton != null)
-        {
-            retryButton.Select();
-            if (EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(retryButton.gameObject);
-        }
-
         if (countDownText != null)
             countDownText.alpha = 0f;
 
@@ -322,12 +303,6 @@ public class SurvivalUIManager : MonoBehaviour
             yield return countDown.DOFade(1f, 0.5f).WaitForCompletion();
         if (countDownText != null)
             yield return countDownText.DOFade(1f, 0.5f).WaitForCompletion();
-
-        if (retryButton != null)
-        {
-            retryButton.onClick.RemoveListener(RetrySurvival);
-            retryButton.onClick.AddListener(RetrySurvival);
-        }
 
         for (int i = 10; i >= 0; i--)
         {
@@ -395,6 +370,37 @@ public class SurvivalUIManager : MonoBehaviour
             leaderboardUI.Refresh();
     }
 
+    private void ReturnToMainMenu()
+    {
+        SceneTransition transition = sceneTransition != null
+            ? sceneTransition
+            : FindObjectOfType<SceneTransition>();
+
+        if (transition != null)
+        {
+            transition.StartTransition(SceneTransition.transitionTo.MainMenu);
+            return;
+        }
+
+        Debug.LogWarning("[SurvivalUIManager] SceneTransition not found. Loading Menu without fade.", this);
+        if (GameManager.Instance != null)
+            GameManager.Instance.ChangeState(GameState.MainMenu);
+        SceneManager.LoadScene("Menu");
+    }
+
+    private static void BindButton(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button == null) return;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
+    }
+
+    private static void UnbindButton(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button != null)
+            button.onClick.RemoveListener(action);
+    }
+
     private void RetrySurvival()
     {
         if (sceneTransition != null)
@@ -406,6 +412,9 @@ public class SurvivalUIManager : MonoBehaviour
 
     private void OnDisable()
     {
+        UnbindButton(retryButton, RetrySurvival);
+        UnbindButton(menuButton, ReturnToMainMenu);
+
         if (survivalManager != null)
             survivalManager.SoloRunEnded -= HandleSoloRunEnded;
 

@@ -1,4 +1,4 @@
-﻿using DG.Tweening;
+using DG.Tweening;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -744,68 +744,54 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private void PrepareSurvivalMenu()
     {
+        // Keep the existing four-slot Inspector array to preserve scene references.
+        // Mobile v1 exposes only Solo and Back; Coop/Versus are intentionally hidden.
         if (
             survivalButtons == null ||
             survivalButtons.Length < 4
         )
         {
             Debug.LogError(
-                "[MainMenu] Survival Buttons necesita " +
-                "4 botones: Solo, Coop, Versus, Back."
+                "[MainMenu] Survival Buttons necesita conservar 4 referencias " +
+                "en este orden: 0 = Solo, 1 = Coop (oculto), " +
+                "2 = Versus (oculto), 3 = Back."
             );
 
             return;
         }
 
+        if (survivalButtons[0] != null)
+        {
+            survivalButtons[0].onClick.RemoveListener(StartSoloSurvival);
+            survivalButtons[0].onClick.AddListener(StartSoloSurvival);
+        }
 
-        // SOLO
+        // This branch is the Mobile Single Player build. Keep the serialized
+        // references but remove unsupported modes from the visible UI.
+        HideUnsupportedSurvivalButton(survivalButtons[1]);
+        HideUnsupportedSurvivalButton(survivalButtons[2]);
 
-        survivalButtons[0]
-            .onClick
-            .AddListener(
-                () =>
-                    StartSurvival(
-                        SurvivalMode.Solo
-                    )
-            );
+        if (survivalButtons[3] != null)
+        {
+            survivalButtons[3].onClick.RemoveListener(CloseSurvivalMenu);
+            survivalButtons[3].onClick.AddListener(CloseSurvivalMenu);
+        }
 
+        SetSurvivalButtonsInteractable(false);
+    }
 
-        // COOP
+    private void StartSoloSurvival()
+    {
+        StartSurvival(SurvivalMode.Solo);
+    }
 
-        survivalButtons[1]
-            .onClick
-            .AddListener(
-                () =>
-                    StartSurvival(
-                        SurvivalMode.Coop
-                    )
-            );
+    private static void HideUnsupportedSurvivalButton(Button button)
+    {
+        if (button == null)
+            return;
 
-
-        // VERSUS
-
-        survivalButtons[2]
-            .onClick
-            .AddListener(
-                () =>
-                    StartSurvival(
-                        SurvivalMode.Versus
-                    )
-            );
-
-
-        // BACK
-
-        survivalButtons[3]
-            .onClick
-            .AddListener(
-                CloseSurvivalMenu
-            );
-
-
-        SetSurvivalButtonsInteractable(
-            false
-        );
+        button.interactable = false;
+        button.gameObject.SetActive(false);
     }
 
 
@@ -901,32 +887,43 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private void Update()
     {
-        if (
-            Keyboard.current == null ||
-            isMenuActive ||
-            isTransitioning
-        )
-        {
+        if (isMenuActive || isTransitioning)
             return;
-        }
 
+        if (!WasPressAnyKeyInputPressedThisFrame())
+            return;
 
-        /*
-         * Actualmente usás Space como
-         * Press Any Key.
-         */
-        if (
-            Keyboard.current
-                .spaceKey
-                .wasPressedThisFrame
-        )
-        {
-            isTransitioning = true;
+        isTransitioning = true;
+        StartCoroutine(ModeSelectionSequence());
+    }
 
-            StartCoroutine(
-                ModeSelectionSequence()
+    /// <summary>
+    /// Accepts the original keyboard shortcut and equivalent pointer/touch input
+    /// while the initial Press Any Key screen is visible.
+    /// Menu buttons remain handled by Unity UI Button + EventSystem.
+    /// </summary>
+    private static bool WasPressAnyKeyInputPressedThisFrame()
+    {
+        bool keyboardPressed =
+            Keyboard.current != null &&
+            Keyboard.current.spaceKey.wasPressedThisFrame;
+
+        bool mousePressed =
+            Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame;
+
+        bool touchPressed =
+            Touchscreen.current != null &&
+            Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+
+        bool gamepadPressed =
+            Gamepad.current != null &&
+            (
+                Gamepad.current.buttonSouth.wasPressedThisFrame ||
+                Gamepad.current.startButton.wasPressedThisFrame
             );
-        }
+
+        return keyboardPressed || mousePressed || touchPressed || gamepadPressed;
     }
 
 
@@ -938,9 +935,135 @@ public class MainMenu_UiHandler : MonoBehaviour
         OnEnterMenuEvent e
     )
     {
-        StartCoroutine(
-            MenuSequence()
-        );
+        if (GameManager.Instance != null &&
+            GameManager.Instance.ConsumeModeSelectionOnNextMenuLoad())
+        {
+            StartCoroutine(ReturnToModeSelectionSequence());
+            return;
+        }
+
+        StartCoroutine(MenuSequence());
+    }
+
+    /// <summary>
+    /// Used when returning from Story, Survival or Pause. It bypasses the initial
+    /// Press Any Key screen and makes the second menu available immediately.
+    /// A failed/slow background video preparation never blocks the menu buttons.
+    /// </summary>
+    private IEnumerator ReturnToModeSelectionSequence()
+    {
+        isTransitioning = true;
+        isMenuActive = false;
+
+        if (firstBackgroundVideo != null)
+            firstBackgroundVideo.Stop();
+
+        if (firstBackgroundRawImage != null)
+            firstBackgroundRawImage.gameObject.SetActive(false);
+
+        if (pressAnyKeyRawImage != null)
+            pressAnyKeyRawImage.gameObject.SetActive(false);
+
+        if (firstVideoLoadingImage != null)
+            firstVideoLoadingImage.gameObject.SetActive(false);
+
+        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
+
+        if (indicator != null)
+            indicator.SetActive(false);
+
+        if (survivalIndicator != null)
+            survivalIndicator.SetActive(false);
+
+        if (survivalMenuGroup != null)
+        {
+            survivalMenuGroup.alpha = 0f;
+            survivalMenuGroup.interactable = false;
+            survivalMenuGroup.blocksRaycasts = false;
+        }
+
+        SetSurvivalButtonsInteractable(false);
+
+        if (modeSelectVideo != null)
+            modeSelectVideo.Stop();
+
+        if (modeSelectRawImage != null)
+        {
+            modeSelectRawImage.raycastTarget = false;
+            modeSelectRawImage.gameObject.SetActive(false);
+            Color color = modeSelectRawImage.color;
+            color.a = 0f;
+            modeSelectRawImage.color = color;
+        }
+
+        // Make the actual mode buttons usable immediately. Background video
+        // preparation continues separately and can never block mode navigation.
+        if (modeVideoLoadingImage != null)
+        {
+            // This is a decorative placeholder behind the buttons; it must not
+            // consume touch raycasts while the mode-selection UI is active.
+            modeVideoLoadingImage.raycastTarget = false;
+            modeVideoLoadingImage.gameObject.SetActive(true);
+            SetImageAlpha(modeVideoLoadingImage, 1f);
+        }
+
+        SetMainButtonsVisible(true);
+        RefreshStoryButtonLabel();
+        SetMainButtonsInteractable(true);
+
+        if (menuAppearSFX != null && AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(menuAppearSFX);
+
+        isMenuActive = true;
+        isTransitioning = false;
+
+        if (modeSelectVideo != null && modeSelectRawImage != null)
+            StartCoroutine(PrepareAndPlayModeSelectionVideo());
+
+        yield break;
+    }
+
+    private IEnumerator PrepareAndPlayModeSelectionVideo()
+    {
+        if (modeSelectVideo == null || modeSelectRawImage == null)
+            yield break;
+
+        if (!modeSelectVideo.isPrepared)
+            modeSelectVideo.Prepare();
+
+        float elapsed = 0f;
+        const float prepareTimeout = 6f;
+        while (!modeSelectVideo.isPrepared && elapsed < prepareTimeout)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        if (!modeSelectVideo.isPrepared)
+        {
+            Debug.LogWarning(
+                "[MainMenu] Mode-selection video did not prepare in time. " +
+                "The buttons remain available over the placeholder background.",
+                this);
+            yield break;
+        }
+
+        if (modeVideoLoadingImage != null)
+            modeVideoLoadingImage.gameObject.SetActive(false);
+
+        modeSelectRawImage.raycastTarget = false;
+        modeSelectRawImage.gameObject.SetActive(true);
+        Color color = modeSelectRawImage.color;
+        color.a = 0f;
+        modeSelectRawImage.color = color;
+
+        modeSelectVideo.Stop();
+        modeSelectVideo.Play();
+
+        yield return modeSelectRawImage
+            .DOFade(1f, 0.45f)
+            .SetEase(Ease.OutQuad)
+            .WaitForCompletion();
     }
 
 

@@ -1,9 +1,10 @@
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MainMenuState : IState
 {
-    GameManager gm;
-    bool sceneLoaded = false;
+    private readonly GameManager gm;
+    private const string MainMenuSceneName = "Menu";
 
     public MainMenuState(GameManager gm)
     {
@@ -12,33 +13,29 @@ public class MainMenuState : IState
 
     public void Awake()
     {
-        SceneManager.sceneLoaded -=
-            OnSceneLoaded;
-
-        SceneManager.sceneLoaded +=
-            OnSceneLoaded;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        sceneLoaded = true;
 
-        AudioManager.Instance.PlayMusic(AudioManager.Instance.menuMusicClip);
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        // LevelSelector also uses GameState.MainMenu, but must not trigger the
+        // actual Menu's splash/video sequence.
+        if (!string.Equals(scene.name, MainMenuSceneName, System.StringComparison.Ordinal))
+            return;
 
         SceneManager.sceneLoaded -= OnSceneLoaded;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayMusic(AudioManager.Instance.menuMusicClip);
+
         EventBus<OnEnterMenuEvent>.Raise(new OnEnterMenuEvent());
     }
 
-
-    public void Execute()
-    {
-        // gameplay corre solo
-    }
-
-   
+    public void Execute() { }
 
     public void Sleep()
     {
-        SceneManager.sceneLoaded -=
-            OnSceneLoaded;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 }

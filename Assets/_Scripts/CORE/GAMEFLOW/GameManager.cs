@@ -24,6 +24,22 @@ public class GameManager : MonoBehaviour
     public GameState CurrentState { get; private set; }
     public GameState StateBeforePause => hasStateBeforePause ? stateBeforePause : CurrentState;
 
+    // Set by a mode exit and consumed by MainMenu_UiHandler after Menu loads.
+    // It skips the initial Press Any Key splash and opens the mode-selection screen.
+    private bool openModeSelectionOnNextMenuLoad;
+
+    public void RequestModeSelectionOnNextMenuLoad()
+    {
+        openModeSelectionOnNextMenuLoad = true;
+    }
+
+    public bool ConsumeModeSelectionOnNextMenuLoad()
+    {
+        bool requested = openModeSelectionOnNextMenuLoad;
+        openModeSelectionOnNextMenuLoad = false;
+        return requested;
+    }
+
     private GameState stateBeforePause;
     private bool hasStateBeforePause;
 
@@ -216,16 +232,41 @@ public class GameManager : MonoBehaviour
         hasStateBeforePause = false;
         IsPausing = false;
 
+        // A retry from Pause must resume Unity's clock before reloading the scene.
+        Time.timeScale = 1f;
+
         ChangeState(restartState);
         SceneManager.LoadScene(activeScene.buildIndex);
     }
 
-    /// <summary>Leaves Pause and returns to the existing MainMenu state.</summary>
+    /// <summary>
+    /// Leaves the current mode and loads the Menu scene, returning directly to
+    /// the mode-selection screen rather than replaying the initial splash.
+    /// State changes are performed by SceneTransition immediately before loading.
+    /// </summary>
     public void ExitToMainMenu()
     {
         hasStateBeforePause = false;
         IsPausing = false;
+        RequestModeSelectionOnNextMenuLoad();
+
+        SceneTransition transition =
+            SceneTransition.FindForTarget(SceneTransition.transitionTo.MainMenu);
+
+        if (transition != null)
+        {
+            transition.StartTransition(SceneTransition.transitionTo.MainMenu);
+            return;
+        }
+
+        Debug.LogWarning(
+            "[GameManager] No MainMenu SceneTransition was found. " +
+            "Loading 'Menu' directly after changing state.",
+            this);
+
+        Time.timeScale = 1f;
         ChangeState(GameState.MainMenu);
+        SceneManager.LoadScene("Menu");
     }
 
     public void ChangeState(GameState newState)

@@ -39,7 +39,7 @@ public class DialogueManager : MonoBehaviour
     private RuntimeDialogueNode currentNode;
 
     private Coroutine autoAdvanceCoroutine;
-    private Coroutine selectRoutine;
+    private Coroutine choiceLayoutRoutine;
     private Coroutine continueTransitionCoroutine;
     private Coroutine nodeSoundCoroutine;
     private int nodeSoundRequestVersion;
@@ -573,7 +573,7 @@ public class DialogueManager : MonoBehaviour
                 firstButton != continueButton &&
                 firstButton.gameObject.activeInHierarchy)
             {
-                SelectAfterLayout(
+                RefreshChoiceLayoutAfterLayout(
                     firstButton.gameObject
                 );
             }
@@ -625,7 +625,7 @@ public class DialogueManager : MonoBehaviour
 
     private void ClearChoiceButtons()
     {
-        ClearCurrentSelection();
+        StopChoiceLayoutRefresh();
 
         foreach (Button button in choiceButtons)
         {
@@ -689,7 +689,7 @@ public class DialogueManager : MonoBehaviour
             $"Continue disponible. IsOutro: {isOutro}"
         );
 
-        SelectAfterLayout(
+        RefreshChoiceLayoutAfterLayout(
             continueButton.gameObject
         );
     }
@@ -852,73 +852,34 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private void SelectAfterLayout(
-        GameObject target
-    )
+    private void RefreshChoiceLayoutAfterLayout(GameObject target)
     {
         if (target == null)
             return;
 
-        if (selectRoutine != null)
+        if (choiceLayoutRoutine != null)
         {
-            StopCoroutine(selectRoutine);
-            selectRoutine = null;
+            StopCoroutine(choiceLayoutRoutine);
+            choiceLayoutRoutine = null;
         }
 
-        selectRoutine = StartCoroutine(
-            SelectAfterLayoutRoutine(target)
-        );
+        choiceLayoutRoutine = StartCoroutine(RefreshChoiceLayoutRoutine());
     }
 
-    private IEnumerator SelectAfterLayoutRoutine(
-        GameObject target
-    )
+    private IEnumerator RefreshChoiceLayoutRoutine()
     {
         yield return null;
-
-        if (target == null ||
-            !target.activeInHierarchy)
-        {
-            selectRoutine = null;
-            yield break;
-        }
-
         Canvas.ForceUpdateCanvases();
 
         if (choiceButtonContainer != null &&
             choiceButtonContainer.gameObject.activeInHierarchy)
         {
-            LayoutRebuilder.ForceRebuildLayoutImmediate(
-                choiceButtonContainer
-            );
+            LayoutRebuilder.ForceRebuildLayoutImmediate(choiceButtonContainer);
         }
 
         yield return new WaitForEndOfFrame();
-
-        if (target == null ||
-            !target.activeInHierarchy)
-        {
-            selectRoutine = null;
-            yield break;
-        }
-
-        Selectable selectable =
-            target.GetComponent<Selectable>();
-
-        if (selectable == null ||
-            !selectable.IsActive() ||
-            !selectable.IsInteractable() ||
-            EventSystem.current == null)
-        {
-            selectRoutine = null;
-            yield break;
-        }
-
-        EventSystem.current.SetSelectedGameObject(null);
-        EventSystem.current.SetSelectedGameObject(target);
-        selectable.Select();
-
-        selectRoutine = null;
+        Canvas.ForceUpdateCanvases();
+        choiceLayoutRoutine = null;
     }
 
     private void PlayCinematicMusic()
@@ -1395,7 +1356,7 @@ public class DialogueManager : MonoBehaviour
             continueButton.interactable = false;
         }
 
-        ClearCurrentSelection();
+        StopChoiceLayoutRefresh();
 
         /*
          * Dejamos terminar por completo el evento de UI antes
@@ -1440,7 +1401,7 @@ public class DialogueManager : MonoBehaviour
             continueButton.interactable = true;
         }
 
-        SelectAfterLayout(
+        RefreshChoiceLayoutAfterLayout(
             continueButton != null
                 ? continueButton.gameObject
                 : null
@@ -1588,17 +1549,12 @@ public class DialogueManager : MonoBehaviour
                inputBlockedUntilFrame;
     }
 
-    private void ClearCurrentSelection()
+    private void StopChoiceLayoutRefresh()
     {
-        if (selectRoutine != null)
+        if (choiceLayoutRoutine != null)
         {
-            StopCoroutine(selectRoutine);
-            selectRoutine = null;
-        }
-
-        if (EventSystem.current != null)
-        {
-            EventSystem.current.SetSelectedGameObject(null);
+            StopCoroutine(choiceLayoutRoutine);
+            choiceLayoutRoutine = null;
         }
     }
 
@@ -1671,11 +1627,7 @@ public class DialogueManager : MonoBehaviour
         StopPendingNodeSound();
         StopCurrentNodeSFX();
 
-        if (selectRoutine != null)
-        {
-            StopCoroutine(selectRoutine);
-            selectRoutine = null;
-        }
+        StopChoiceLayoutRefresh();
 
         if (continueTransitionCoroutine != null)
         {

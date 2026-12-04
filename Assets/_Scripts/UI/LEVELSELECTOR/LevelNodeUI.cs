@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +17,11 @@ public class LevelNodeUI : MonoBehaviour
     [SerializeField] private Level_Scriptable level;
 
     public Level_Scriptable Level => level;
+    public Button InteractionButton => button;
+    public bool IsMobileInteractable =>
+        gameObject.activeInHierarchy &&
+        button != null && button.isActiveAndEnabled && button.IsInteractable() &&
+        currentState != LevelNodeState.Hidden;
 
     [Header("Background")]
     [Tooltip("Imagen de fondo que se muestra al seleccionar este nivel.")]
@@ -75,7 +80,7 @@ public class LevelNodeUI : MonoBehaviour
 
         if (button != null)
         {
-            button.onClick.RemoveAllListeners();
+            button.onClick.RemoveListener(OnPressed);
             button.onClick.AddListener(OnPressed);
         }
 
@@ -287,6 +292,7 @@ public class LevelNodeUI : MonoBehaviour
         if (level == null || manager == null)
             return;
 
+        manager.PreviewLevel(this);
         manager.SelectLevel(level);
     }
 }

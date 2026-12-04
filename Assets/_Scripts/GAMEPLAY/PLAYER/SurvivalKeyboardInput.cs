@@ -1,6 +1,12 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
+/// <summary>
+/// Legacy compatibility component. BA RUNNER Mobile v1 uses MobileGameplayButton
+/// to call PlayerController directly; keyboard movement is intentionally disabled.
+/// Kept with the same class and serialized field names so existing scenes/prefabs
+/// do not acquire Missing Script components.
+/// </summary>
+[DisallowMultipleComponent]
 public class SurvivalKeyboardInput : MonoBehaviour
 {
     public enum KeyboardLayout
@@ -9,104 +15,11 @@ public class SurvivalKeyboardInput : MonoBehaviour
         Arrows
     }
 
-    [SerializeField]
-    private KeyboardLayout layout;
+    [SerializeField] private KeyboardLayout layout;
+    [SerializeField] private PlayerController player;
 
-    [SerializeField]
-    private PlayerController player;
-
-    private void Update()
+    private void Awake()
     {
-        if (
-            Keyboard.current == null ||
-            player == null ||
-            !player.IsAlive
-        )
-        {
-            return;
-        }
-
-        switch (layout)
-        {
-            case KeyboardLayout.WASD:
-                HandleWASD();
-                break;
-
-            case KeyboardLayout.Arrows:
-                HandleArrows();
-                break;
-        }
-    }
-
-    private void HandleWASD()
-    {
-        float horizontal = 0f;
-
-        if (Keyboard.current.dKey.isPressed)
-            horizontal += 1f;
-
-        if (Keyboard.current.aKey.isPressed)
-            horizontal -= 1f;
-
-        player.SetHorizontalInput(
-            horizontal
-        );
-
-        if (
-            Keyboard.current.wKey
-                .wasPressedThisFrame
-        )
-        {
-            player.TryChangeLane(1);
-        }
-
-        if (
-            Keyboard.current.sKey
-                .wasPressedThisFrame
-        )
-        {
-            player.TryChangeLane(-1);
-        }
-    }
-
-    private void HandleArrows()
-    {
-        float horizontal = 0f;
-
-        if (
-            Keyboard.current.rightArrowKey
-                .isPressed
-        )
-        {
-            horizontal += 1f;
-        }
-
-        if (
-            Keyboard.current.leftArrowKey
-                .isPressed
-        )
-        {
-            horizontal -= 1f;
-        }
-
-        player.SetHorizontalInput(
-            horizontal
-        );
-
-        if (
-            Keyboard.current.upArrowKey
-                .wasPressedThisFrame
-        )
-        {
-            player.TryChangeLane(1);
-        }
-
-        if (
-            Keyboard.current.downArrowKey
-                .wasPressedThisFrame
-        )
-        {
-            player.TryChangeLane(-1);
-        }
+        enabled = false;
     }
 }

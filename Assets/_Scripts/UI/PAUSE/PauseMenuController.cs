@@ -1,18 +1,18 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Central pause menu controller.
+/// Touch-first pause menu controller for BA RUNNER Mobile.
 /// Place this component on an always-active object, never on a panel that is hidden.
+/// All navigation is performed through visible UGUI Buttons.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PauseMenuController : MonoBehaviour
 {
-    [Header("Panels — assign the visible ROOT objects")]
+    [Header("Panels — assign visible ROOT objects")]
     [SerializeField] private GameObject pausePanelRoot;
-    [Tooltip("Assign the always-toggleable Settings Canvas/root (e.g. SettingCanvas), not an inactive child below it.")]
+    [Tooltip("Assign the Settings root. It may be outside or nested inside Pause Panel.")]
     [SerializeField] private GameObject settingsPanelRoot;
     [SerializeField] private GameObject exitConfirmationPanelRoot;
 
@@ -27,11 +27,13 @@ public sealed class PauseMenuController : MonoBehaviour
     [SerializeField] private Button confirmExitButton;
     [SerializeField] private Button cancelExitButton;
 
-    [Header("Input")]
-    [SerializeField] private bool allowEscapeKey = true;
+    [Header("Scene Navigation")]
+    [SerializeField] private SceneTransition mainMenuTransition;
+    [SerializeField] private string mainMenuSceneName = "Menu";
 
     private EventBinding<OnPauseEvent> pauseEventBinding;
     private bool isHandlingPauseEvent;
+    private bool isLeavingPause;
 
     private void OnEnable()
     {
@@ -66,42 +68,13 @@ public sealed class PauseMenuController : MonoBehaviour
         UnbindButton(cancelExitButton, CancelExit);
     }
 
-    private void Update()
-    {
-        if (!allowEscapeKey || Keyboard.current == null || GameManager.Instance == null)
-            return;
-
-        if (!Keyboard.current.escapeKey.wasPressedThisFrame)
-            return;
-
-        if (GameManager.Instance.CurrentState != GameState.Pause)
-        {
-            GameManager.Instance.PauseGame();
-            return;
-        }
-
-        // Escape from a subpanel returns to the pause menu first.
-        if (IsActive(settingsPanelRoot))
-        {
-            ReturnToPause();
-            return;
-        }
-
-        if (IsActive(exitConfirmationPanelRoot))
-        {
-            CancelExit();
-            return;
-        }
-
-        Resume();
-    }
-
     private void HandlePauseEvent(OnPauseEvent pauseEvent)
     {
         if (isHandlingPauseEvent)
             return;
 
         isHandlingPauseEvent = true;
+        isLeavingPause = false;
 
         if (pauseEvent.isPaused)
         {
@@ -110,14 +83,12 @@ public sealed class PauseMenuController : MonoBehaviour
             SetPauseMenuButtonsInteractable(true);
             RefreshRetryButtonVisibility();
             SetActive(pausePanelRoot, true);
-            SelectFirstInteractable(pausePanelRoot);
         }
         else
         {
             SetActive(exitConfirmationPanelRoot, false);
             SetActive(settingsPanelRoot, false);
             SetActive(pausePanelRoot, false);
-            SetActive(retryButton != null ? retryButton.gameObject : null, true);
             SetPauseMenuButtonsInteractable(true);
         }
 
@@ -132,14 +103,13 @@ public sealed class PauseMenuController : MonoBehaviour
         SetActive(settingsPanelRoot, false);
         SetActive(exitConfirmationPanelRoot, false);
         SetPauseMenuButtonsInteractable(true);
-        if (isPaused)
-            RefreshRetryButtonVisibility();
-        else
-            SetActive(retryButton != null ? retryButton.gameObject : null, true);
-        SetActive(pausePanelRoot, isPaused);
 
         if (isPaused)
-            SelectFirstInteractable(pausePanelRoot);
+            RefreshRetryButtonVisibility();
+        else if (retryButton != null)
+            retryButton.gameObject.SetActive(true);
+
+        SetActive(pausePanelRoot, isPaused);
     }
 
     private void Resume()
@@ -163,29 +133,36 @@ public sealed class PauseMenuController : MonoBehaviour
 
     private void RefreshRetryButtonVisibility()
     {
-        bool isCinematicPause =
-            GameManager.Instance != null &&
-            GameManager.Instance.StateBeforePause == GameState.Cinematic;
+        bool isCinematicPause = GameManager.Instance != null &&
+                                GameManager.Instance.StateBeforePause == GameState.Cinematic;
 
-        SetActive(
-            retryButton != null ? retryButton.gameObject : null,
-            !isCinematicPause
-        );
+        if (retryButton != null)
+            retryButton.gameObject.SetActive(!isCinematicPause);
     }
 
     private void OpenSettings()
     {
         if (settingsPanelRoot == null)
         {
-            Debug.LogWarning("[PauseMenuController] Settings Panel Root is not assigned. Assign the Settings Canvas/root, not an inactive child.", this);
+            Debug.LogWarning("[PauseMenuController] Settings Panel Root is not assigned.", this);
             return;
         }
 
         SetActive(exitConfirmationPanelRoot, false);
-        SetPauseMenuButtonsInteractable(true);
-        SetActive(pausePanelRoot, false);
+
+        bool settingsIsNested = IsChildOf(settingsPanelRoot, pausePanelRoot);
+        if (settingsIsNested)
+        {
+            SetActive(pausePanelRoot, true);
+            SetPauseMenuButtonsInteractable(false);
+        }
+        else
+        {
+            SetPauseMenuButtonsInteractable(true);
+            SetActive(pausePanelRoot, false);
+        }
+
         SetActive(settingsPanelRoot, true);
-        SelectFirstInteractable(settingsPanelRoot);
     }
 
     private void ReturnToPause()
@@ -194,26 +171,20 @@ public sealed class PauseMenuController : MonoBehaviour
         SetActive(exitConfirmationPanelRoot, false);
         SetPauseMenuButtonsInteractable(true);
         SetActive(pausePanelRoot, true);
-        SelectFirstInteractable(pausePanelRoot);
     }
 
     private void RequestExit()
     {
         if (exitConfirmationPanelRoot == null)
         {
-            Debug.LogWarning("[PauseMenuController] Exit Confirmation Panel Root is not assigned. Returning directly to MainMenu.", this);
             ConfirmExit();
             return;
         }
 
         SetActive(settingsPanelRoot, false);
 
-        // If ConfirmationRoot is nested inside PauseRoot, PauseRoot must remain active
-        // or Unity will hide the confirmation panel along with its parent.
-        bool confirmationIsChildOfPauseRoot = pausePanelRoot != null &&
-            exitConfirmationPanelRoot.transform.IsChildOf(pausePanelRoot.transform);
-
-        if (confirmationIsChildOfPauseRoot)
+        bool confirmationIsNested = IsChildOf(exitConfirmationPanelRoot, pausePanelRoot);
+        if (confirmationIsNested)
         {
             SetActive(pausePanelRoot, true);
             SetPauseMenuButtonsInteractable(false);
@@ -225,7 +196,6 @@ public sealed class PauseMenuController : MonoBehaviour
         }
 
         SetActive(exitConfirmationPanelRoot, true);
-        SelectFirstInteractable(exitConfirmationPanelRoot);
     }
 
     private void CancelExit()
@@ -234,11 +204,13 @@ public sealed class PauseMenuController : MonoBehaviour
         SetActive(settingsPanelRoot, false);
         SetPauseMenuButtonsInteractable(true);
         SetActive(pausePanelRoot, true);
-        SelectFirstInteractable(pausePanelRoot);
     }
 
     private void ConfirmExit()
     {
+        if (isLeavingPause)
+            return;
+
         if (GameManager.Instance == null)
         {
             Debug.LogError("[PauseMenuController] GameManager.Instance is null; cannot return to MainMenu.", this);
@@ -252,7 +224,25 @@ public sealed class PauseMenuController : MonoBehaviour
                 dialogueManager.SaveCurrentStoryCheckpoint();
         }
 
+        isLeavingPause = true;
+        SetPauseMenuButtonsInteractable(false);
+        SetActive(settingsPanelRoot, false);
+        SetActive(exitConfirmationPanelRoot, false);
+
+        SceneTransition transition = mainMenuTransition != null
+            ? mainMenuTransition
+            : FindObjectOfType<SceneTransition>();
+
+        if (transition != null)
+        {
+            transition.StartTransition(SceneTransition.transitionTo.MainMenu);
+            return;
+        }
+
+        Debug.LogWarning("[PauseMenuController] SceneTransition not found. Loading Main Menu without fade.", this);
         GameManager.Instance.ExitToMainMenu();
+        if (!string.IsNullOrWhiteSpace(mainMenuSceneName))
+            SceneManager.LoadScene(mainMenuSceneName);
     }
 
     private void SetPauseMenuButtonsInteractable(bool interactable)
@@ -269,9 +259,10 @@ public sealed class PauseMenuController : MonoBehaviour
             selectable.interactable = interactable;
     }
 
-    private static bool IsActive(GameObject target)
+    private static bool IsChildOf(GameObject candidate, GameObject parent)
     {
-        return target != null && target.activeInHierarchy;
+        return candidate != null && parent != null &&
+               candidate.transform.IsChildOf(parent.transform);
     }
 
     private static void BindButton(Button button, UnityEngine.Events.UnityAction action)
@@ -293,24 +284,5 @@ public sealed class PauseMenuController : MonoBehaviour
     {
         if (target != null && target.activeSelf != active)
             target.SetActive(active);
-    }
-
-    private static void SelectFirstInteractable(GameObject root)
-    {
-        if (root == null || !root.activeInHierarchy || EventSystem.current == null)
-            return;
-
-        Button[] buttons = root.GetComponentsInChildren<Button>(false);
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            Button button = buttons[i];
-            if (button == null || !button.isActiveAndEnabled || !button.interactable)
-                continue;
-
-            EventSystem.current.SetSelectedGameObject(null);
-            EventSystem.current.SetSelectedGameObject(button.gameObject);
-            button.Select();
-            return;
-        }
     }
 }

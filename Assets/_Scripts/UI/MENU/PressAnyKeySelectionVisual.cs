@@ -1,13 +1,13 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class PressAnyKeySelectionVisual :
-    MonoBehaviour,
-    ISelectHandler,
-    IDeselectHandler,
-    IPointerEnterHandler
+/// <summary>Touch feedback for the Press Any Key splash. No keyboard/gamepad selection.</summary>
+public class PressAnyKeySelectionVisual : MonoBehaviour,
+    IPointerDownHandler,
+    IPointerUpHandler,
+    IPointerExitHandler
 {
-    [Header("Selection Visual")]
+    [Header("Touch Visual")]
     [SerializeField] private GameObject selectedArrows;
 
     [Header("Pulse")]
@@ -15,7 +15,7 @@ public class PressAnyKeySelectionVisual :
     [SerializeField] private float pulseSpeed = 2.5f;
     [SerializeField] private float pulseAmount = 0.05f;
 
-    private bool isSelected;
+    private bool isPressed;
     private Vector3 originalScale;
 
     private void Awake()
@@ -34,67 +34,45 @@ public class PressAnyKeySelectionVisual :
         if (pulseTarget == null)
             return;
 
-        if (!isSelected)
+        if (!isPressed)
             return;
 
-        float pulse =
-            1f +
-            Mathf.Sin(Time.unscaledTime * pulseSpeed)
-            * pulseAmount;
-
-        pulseTarget.localScale =
-            originalScale * pulse;
+        float pulse = 1f + Mathf.Sin(Time.unscaledTime * pulseSpeed) * pulseAmount;
+        pulseTarget.localScale = originalScale * pulse;
     }
 
-    public void OnSelect(BaseEventData eventData)
+    public void OnPointerDown(PointerEventData eventData)
     {
-        isSelected = true;
+        isPressed = true;
         UpdateVisual();
     }
 
-    public void OnDeselect(BaseEventData eventData)
+    public void OnPointerUp(PointerEventData eventData)
     {
-        isSelected = false;
-
-        if (pulseTarget != null)
-        {
-            pulseTarget.localScale =
-                originalScale;
-        }
-
-        UpdateVisual();
+        SetPressed(false);
     }
 
-    public void OnPointerEnter(
-        PointerEventData eventData
-    )
+    public void OnPointerExit(PointerEventData eventData)
     {
-        if (EventSystem.current != null)
-        {
-            EventSystem.current.SetSelectedGameObject(
-                gameObject
-            );
-        }
+        SetPressed(false);
+    }
+
+    private void SetPressed(bool value)
+    {
+        isPressed = value;
+        if (!isPressed && pulseTarget != null)
+            pulseTarget.localScale = originalScale;
+        UpdateVisual();
     }
 
     private void UpdateVisual()
     {
         if (selectedArrows != null)
-        {
-            selectedArrows.SetActive(
-                isSelected
-            );
-        }
+            selectedArrows.SetActive(isPressed);
     }
 
     private void OnDisable()
     {
-        isSelected = false;
-
-        if (pulseTarget != null)
-        {
-            pulseTarget.localScale =
-                originalScale;
-        }
+        SetPressed(false);
     }
 }

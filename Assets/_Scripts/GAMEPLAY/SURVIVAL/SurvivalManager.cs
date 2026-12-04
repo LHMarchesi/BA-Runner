@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -185,11 +185,13 @@ public class SurvivalManager : MonoBehaviour
 
         UpdateAllHUD();
 
-        if (GameManager.Instance != null)
+        // SceneTransition already enters Survival before loading the scene.
+        // Only enter here when SurvivalScene was opened directly (for example,
+        // from the Editor), avoiding a second Awake/sceneLoaded subscription.
+        if (GameManager.Instance != null &&
+            GameManager.Instance.CurrentState != GameState.Survival)
         {
-            GameManager.Instance.ChangeState(
-                GameState.Survival
-            );
+            GameManager.Instance.ChangeState(GameState.Survival);
         }
     }
 
@@ -674,14 +676,24 @@ public class SurvivalManager : MonoBehaviour
 
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.ChangeState(
-                GameState.MainMenu
-            );
+            GameManager.Instance.ExitToMainMenu();
+            return;
         }
 
-        SceneManager.LoadScene(
-            mainMenuSceneName
-        );
+        // Fallback for isolated scene testing without the persistent GameManager.
+        SceneTransition transition =
+            SceneTransition.FindForTarget(SceneTransition.transitionTo.MainMenu);
+
+        if (transition != null)
+        {
+            transition.StartTransition(SceneTransition.transitionTo.MainMenu);
+            return;
+        }
+
+        Debug.LogError(
+            "[SurvivalManager] No GameManager or MainMenu SceneTransition was found. " +
+            "Cannot return safely to Menu.",
+            this);
     }
 
     private void HandleVersusDeath(

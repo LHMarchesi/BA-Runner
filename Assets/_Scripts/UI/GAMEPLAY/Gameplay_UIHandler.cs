@@ -3,8 +3,6 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class Gameplay_UIHandler : MonoBehaviour
@@ -34,22 +32,24 @@ public class Gameplay_UIHandler : MonoBehaviour
     private EventBinding<OnPauseEvent> pauseEventBinding;
     private bool isContinuing;
     private bool hasRunEnded;
+    private bool restartRequested;
+    private Coroutine loseSequenceCoroutine;
 
-    private void OnEnable() { InitializeEvents(); }
+    private void OnEnable()
+    {
+        InitializeEvents();
+
+        // Bind result buttons here so they also work after component re-enabling.
+        // Touch UI uses visible buttons and does not depend on EventSystem selection.
+        BindButton(winBtnContinue, ContinueAfterWin);
+        BindButton(winRestartBtn, RestartStoryLevel);
+        BindButton(loseRestartBtn, RestartStoryLevel);
+    }
+
     private void OnPauseEventTriggered(OnPauseEvent e)
     {
-        if (e.isPaused)
-        {
-            if (pausePanel == null) return;
-            pausePanel.SetActive(true);
-            Button button = pausePanel.GetComponentInChildren<Button>();
-            if (button != null)
-            {
-                button.Select();
-                if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(button.gameObject);
-            }
-        }
-        else if (pausePanel != null) pausePanel.SetActive(false);
+        if (pausePanel != null)
+            pausePanel.SetActive(e.isPaused);
     }
     private void Start()
     {
@@ -58,12 +58,9 @@ public class Gameplay_UIHandler : MonoBehaviour
         if (completionTime != null) completionTime.gameObject.SetActive(false);
         isContinuing = false;
         hasRunEnded = false;
+        restartRequested = false;
+        loseSequenceCoroutine = null;
         if (mobilePauseButtonRoot != null) mobilePauseButtonRoot.SetActive(true);
-        if (winBtnContinue != null)
-        {
-            winBtnContinue.onClick.RemoveListener(ContinueAfterWin);
-            winBtnContinue.onClick.AddListener(ContinueAfterWin);
-        }
     }
     public void PauseGame()
     {
@@ -75,7 +72,7 @@ public class Gameplay_UIHandler : MonoBehaviour
     }
     public void ContinueAfterWin()
     {
-        if (isContinuing) return;
+        if (isContinuing || restartRequested) return;
         isContinuing = true;
         if (winBtnContinue != null) winBtnContinue.interactable = false;
         if (GameManager.Instance == null)
@@ -106,11 +103,6 @@ public class Gameplay_UIHandler : MonoBehaviour
         yield return new WaitForSeconds(3f);
         if (countDown != null) countDown.gameObject.SetActive(true);
         if (countDownText != null) countDownText.gameObject.SetActive(true);
-        if (loseRestartBtn != null)
-        {
-            loseRestartBtn.Select();
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(loseRestartBtn.gameObject);
-        }
         if (countDown != null) countDown.color = new Color(1, 1, 1, 0);
         if (countDownText != null) countDownText.alpha = 0;
         if (countDown != null) yield return countDown.DOFade(1, 0.5f).WaitForCompletion();
@@ -126,9 +118,75 @@ public class Gameplay_UIHandler : MonoBehaviour
             if (AudioManager.Instance != null && countdownBeep != null) AudioManager.Instance.PlaySFX(countdownBeep);
             yield return new WaitForSeconds(1f);
         }
-        SceneManager.LoadScene("SampleScene");
-        if (GameManager.Instance != null) GameManager.Instance.ChangeState(GameState.Playing);
+        loseSequenceCoroutine = null;
+        RestartStoryLevel();
     }
+
+    /// <summary>
+    /// Restarts the current story level through SceneTransition. The state changes
+    /// before SampleScene loads, allowing GameplayState to receive sceneLoaded and
+    /// raise OnLevelStartEvent for LevelManager, SpawnManager and WorldSpeed.
+    /// </summary>
+    private void RestartStoryLevel()
+    {
+        if (restartRequested || isContinuing)
+            return;
+
+        if (GameManager.Instance == null)
+        {
+            Debug.LogError("[Gameplay UI] GameManager.Instance is null. Cannot restart Story Mode.", this);
+            return;
+        }
+
+        if (transitionToCinematics == null)
+        {
+            Debug.LogError("[Gameplay UI] SceneTransition is not assigned. Cannot safely restart Story Mode.", this);
+            return;
+        }
+
+        restartRequested = true;
+        isContinuing = true;
+
+        if (loseSequenceCoroutine != null)
+        {
+            StopCoroutine(loseSequenceCoroutine);
+            loseSequenceCoroutine = null;
+        }
+
+        Time.timeScale = 1f;
+        GameManager.Instance.IsOutro = false;
+
+        // The old Lose Retry UnityEvent hid this panel independently. Keep that
+        // behavior here so the button has a single, deterministic code path.
+        if (loseScreen != null)
+            loseScreen.SetActive(false);
+
+        SetButtonInteractable(winBtnContinue, false);
+        SetButtonInteractable(winRestartBtn, false);
+        SetButtonInteractable(loseRestartBtn, false);
+
+        transitionToCinematics.StartTransition(SceneTransition.transitionTo.Gameplay);
+    }
+
+    private static void BindButton(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button == null) return;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
+    }
+
+    private static void UnbindButton(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button != null)
+            button.onClick.RemoveListener(action);
+    }
+
+    private static void SetButtonInteractable(Button button, bool interactable)
+    {
+        if (button != null)
+            button.interactable = interactable;
+    }
+
     IEnumerator WinSequence(int starsEarned, float completionTimeValue)
     {
         foreach (var star in stars) if (star != null) star.gameObject.SetActive(false);
@@ -169,8 +227,7 @@ public class Gameplay_UIHandler : MonoBehaviour
         yield return new WaitForSeconds(.2f);
         if (winBtnContinue != null)
         {
-            winBtnContinue.gameObject.SetActive(true); winBtnContinue.Select();
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(winBtnContinue.gameObject);
+            winBtnContinue.gameObject.SetActive(true);
         }
         if (indicator != null) indicator.SetActive(true);
         yield return new WaitForSeconds(.5f);
@@ -195,14 +252,24 @@ public class Gameplay_UIHandler : MonoBehaviour
     {
         hasRunEnded = true;
         if (mobilePauseButtonRoot != null) mobilePauseButtonRoot.SetActive(false);
-        StartCoroutine(LoseSequence());
+        if (loseSequenceCoroutine == null)
+            loseSequenceCoroutine = StartCoroutine(LoseSequence());
     }
     private void OnDisable()
     {
+        if (loseSequenceCoroutine != null)
+        {
+            StopCoroutine(loseSequenceCoroutine);
+            loseSequenceCoroutine = null;
+        }
+
         EventBus<OnLevelCompletedEvent>.Deregister(levelResultBinding);
         EventBus<OnRoadEnvironmentChanged>.Deregister(envBinding);
         EventBus<OnPlayerDeathEvent>.Deregister(playerDeathBinding);
         EventBus<OnPauseEvent>.Deregister(pauseEventBinding);
-        if (winBtnContinue != null) winBtnContinue.onClick.RemoveListener(ContinueAfterWin);
+
+        UnbindButton(winBtnContinue, ContinueAfterWin);
+        UnbindButton(winRestartBtn, RestartStoryLevel);
+        UnbindButton(loseRestartBtn, RestartStoryLevel);
     }
 }
