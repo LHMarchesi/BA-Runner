@@ -61,87 +61,90 @@ public class SurvivalManager : MonoBehaviour
 
     private bool gameEnded;
     private int versusLastStanding = -1;
+    private EventBinding<OnPlayerDeathEvent> globalPlayerDeathBinding;
     private Tween scoreCountTween;
 
     // =========================================================
     // START
     // =========================================================
 
-  private void Start()
-{
-    mode = SurvivalRunConfig.SelectedMode;
-
-    PlayTutorialFade();
-
-    if (gameOverPanel != null)
+    private void Start()
     {
-        gameOverPanel.SetActive(false);
-    }
+        mode = SurvivalRunConfig.SelectedMode;
+        globalPlayerDeathBinding = new EventBinding<OnPlayerDeathEvent>(HandleGlobalPlayerDeath);
+        EventBus<OnPlayerDeathEvent>.Register(globalPlayerDeathBinding);
 
-    if (players == null)
-    {
-        Debug.LogError("[SurvivalManager] Players array no está asignado.");
-        return;
-    }
+        PlayTutorialFade();
 
-    reviveProgress = new int[players.Length];
-    isReviving = new bool[players.Length];
-
-    for (int i = 0; i < players.Length; i++)
-    {
-        int index = i;
-
-        SurvivalPlayerRig rig = players[i];
-
-        if (rig == null)
+        if (gameOverPanel != null)
         {
-            Debug.LogWarning(
-                $"[SurvivalManager] Player Rig {i} está vacío."
-            );
-
-            continue;
+            gameOverPanel.SetActive(false);
         }
 
-        if (rig.player == null)
+        if (players == null)
         {
-            Debug.LogError(
-                $"[SurvivalManager] Player {i + 1} no tiene PlayerController asignado."
-            );
-
-            continue;
+            Debug.LogError("[SurvivalManager] Players array no está asignado.");
+            return;
         }
 
-        if (rig.track == null)
+        reviveProgress = new int[players.Length];
+        isReviving = new bool[players.Length];
+
+        for (int i = 0; i < players.Length; i++)
         {
-            Debug.LogError(
-                $"[SurvivalManager] Player {i + 1} no tiene SurvivalTrackController asignado."
-            );
+            int index = i;
 
-            continue;
-        }
+            SurvivalPlayerRig rig = players[i];
 
-        rig.player.Died +=
-            player =>
-                HandlePlayerDeath(index);
+            if (rig == null)
+            {
+                Debug.LogWarning(
+                    $"[SurvivalManager] Player Rig {i} está vacío."
+                );
 
-        rig.track.StageCompleted +=
+                continue;
+            }
+
+            if (rig.player == null)
+            {
+                Debug.LogError(
+                    $"[SurvivalManager] Player {i + 1} no tiene PlayerController asignado."
+                );
+
+                continue;
+            }
+
+            if (rig.track == null)
+            {
+                Debug.LogError(
+                    $"[SurvivalManager] Player {i + 1} no tiene SurvivalTrackController asignado."
+                );
+
+                continue;
+            }
+
+            rig.player.Died += player => HandlePlayerDeath(index);
+
+
+
+            rig.track.StageCompleted +=
             track =>
                 HandleStageCompleted(index);
 
-        HideDeathOverlay(index);
+            HideDeathOverlay(index);
 
-        rig.track.StartRun();
+            rig.track.StartRun();
+        }
+
+        UpdateAllHUD();
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ChangeState(
+                GameState.Survival
+            );
+        }
     }
-
-    UpdateAllHUD();
-
-    if (GameManager.Instance != null)
-    {
-        GameManager.Instance.ChangeState(
-            GameState.Survival
-        );
-    }
-}
 
 
     // =========================================================
@@ -156,82 +159,124 @@ public class SurvivalManager : MonoBehaviour
         UpdateAllHUD();
     }
 
- private void UpdateAllHUD()
-{
-    int teamScore = 0;
-
-    if (players == null)
-        return;
-
-    for (int i = 0; i < players.Length; i++)
+    private void UpdateAllHUD()
     {
-        SurvivalPlayerRig rig = players[i];
+        int teamScore = 0;
 
-        // Seguridad: slot vacío en el array
-        if (rig == null)
-            continue;
+        if (players == null)
+            return;
 
-        // -------------------------
-        // SCORE
-        // -------------------------
-
-        if (rig.score != null)
+        for (int i = 0; i < players.Length; i++)
         {
-            if (rig.scoreText != null)
+            SurvivalPlayerRig rig = players[i];
+
+            // Seguridad: slot vacío en el array
+            if (rig == null)
+                continue;
+
+            // -------------------------
+            // SCORE
+            // -------------------------
+
+            if (rig.score != null)
             {
-                rig.scoreText.text =
-                    $"SCORE {rig.score.Score}";
+                if (rig.scoreText != null)
+                {
+                    rig.scoreText.text =
+                        $"SCORE {rig.score.Score}";
+                }
+
+                teamScore += rig.score.Score;
             }
 
-            teamScore += rig.score.Score;
+            // -------------------------
+            // STAGE
+            // -------------------------
+
+            if (
+                rig.stageText != null &&
+                rig.track != null
+            )
+            {
+                rig.stageText.text =
+                    $"STAGE {rig.track.TotalStagesCompleted + 1}";
+            }
+
+            // -------------------------
+            // DISTANCE
+            // -------------------------
+
+            if (
+                rig.distanceToStageText != null &&
+                rig.track != null
+            )
+            {
+                int distance =
+                    Mathf.CeilToInt(
+                        rig.track.DistanceToNextStage
+                    );
+
+                rig.distanceToStageText.text =
+                    $"NEXT STAGE {distance}";
+            }
         }
 
         // -------------------------
-        // STAGE
+        // TEAM SCORE
         // -------------------------
 
-        if (
-            rig.stageText != null &&
-            rig.track != null
-        )
+        if (teamScoreText != null)
         {
-            rig.stageText.text =
-                $"STAGE {rig.track.TotalStagesCompleted + 1}";
-        }
-
-        // -------------------------
-        // DISTANCE
-        // -------------------------
-
-        if (
-            rig.distanceToStageText != null &&
-            rig.track != null
-        )
-        {
-            int distance =
-                Mathf.CeilToInt(
-                    rig.track.DistanceToNextStage
-                );
-
-            rig.distanceToStageText.text =
-                $"NEXT STAGE {distance}";
+            teamScoreText.text =
+                $"TEAM SCORE {teamScore}";
         }
     }
-
-    // -------------------------
-    // TEAM SCORE
-    // -------------------------
-
-    if (teamScoreText != null)
-    {
-        teamScoreText.text =
-            $"TEAM SCORE {teamScore}";
-    }
-}
 
 
     // =========================================================
-    // PLAYER DEATH
+    // PLAYER DEATH — LEGACY EVENT FALLBACK
+    // =========================================================
+
+    /// <summary>
+    /// Some PlayerController versions raise OnPlayerDeathEvent instead of invoking
+    /// PlayerController.Died when survivalMode is false. The Survival UI still listens
+    /// to this global event to show its existing LoseSequence. Listen to the same event
+    /// here so gameplay progression is also stopped, regardless of which death route ran.
+    /// </summary>
+    private void HandleGlobalPlayerDeath(OnPlayerDeathEvent deathEvent)
+    {
+        if (gameEnded || players == null)
+            return;
+
+        for (int i = 0; i < players.Length; i++)
+        {
+            SurvivalPlayerRig rig = players[i];
+            if (rig == null || rig.player == null || rig.player.IsAlive)
+                continue;
+
+            if (rig.track == null)
+            {
+                Debug.LogError(
+                    $"[SurvivalManager] Player {i + 1} died, but its SurvivalTrackController is not assigned.",
+                    this);
+                return;
+            }
+
+            Debug.Log(
+                $"[SurvivalManager] Received legacy OnPlayerDeathEvent for Player {i + 1}. Stopping its Survival track.",
+                this);
+            HandlePlayerDeath(i);
+            return;
+        }
+
+        Debug.LogWarning(
+            "[SurvivalManager] Received OnPlayerDeathEvent, but no dead PlayerController was found in the Players array.",
+            this);
+    }
+
+
+    // =========================================================
+    // PLAYER DEATH — PLAYERCONTROLLER EVENT
     // =========================================================
 
     private void HandlePlayerDeath(
@@ -515,7 +560,7 @@ public class SurvivalManager : MonoBehaviour
             .SetEase(Ease.OutCubic)
             .SetUpdate(true);
 
-            gameOverNav.AssignButton(initialButton);
+        gameOverNav.AssignButton(initialButton);
     }
     // =========================================================
     // HUD
@@ -858,6 +903,12 @@ public class SurvivalManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (globalPlayerDeathBinding != null)
+        {
+            EventBus<OnPlayerDeathEvent>.Deregister(globalPlayerDeathBinding);
+            globalPlayerDeathBinding = null;
+        }
+
         tutorialSequence?.Kill();
         scoreCountTween?.Kill();
     }
