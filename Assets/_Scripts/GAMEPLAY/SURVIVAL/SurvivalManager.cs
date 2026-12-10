@@ -28,6 +28,10 @@ public class SurvivalPlayerRig
     [Header("Death UI")]
     public GameObject deathOverlay;
     public TextMeshProUGUI reviveText;
+
+    [Header("Speed Sign")]
+    [Tooltip("Spawn point for this player's Survival speed sign. Assign one transform per player.")]
+    public Transform speedSignSpawnTransform;
 }
 
 public class SurvivalManager : MonoBehaviour
@@ -61,6 +65,10 @@ public class SurvivalManager : MonoBehaviour
     [SerializeField]
     private float scoreCountDuration = 0.8f;
     [SerializeField] private string mainMenuSceneName = "MainMenu";
+
+    [Header("Survival Speed Signs")]
+    [Tooltip("ObstacleConfig whose prefab is the same speed sign used by LevelManager.")]
+    [SerializeField] private ObstacleConfig speedSignConfig;
 
     [Header("Solo Result Integration")]
     [SerializeField] private SurvivalResultAdapter soloResultAdapter;
@@ -181,6 +189,9 @@ public class SurvivalManager : MonoBehaviour
             HideDeathOverlay(index);
 
             rig.track.StartRun();
+
+            // Match LevelManager: show the sign for the initial stage/section too.
+            ShowSpeedSign(rig);
         }
 
         UpdateAllHUD();
@@ -349,6 +360,11 @@ public class SurvivalManager : MonoBehaviour
             playerIndex
         );
 
+        // SurvivalTrackController raises StageCompleted before it advances to
+        // the next RoadSection. Wait one frame so CurrentSection/displayedSpeed
+        // are updated before creating the sign.
+        StartCoroutine(ShowSpeedSignAfterSectionAdvance(playerIndex));
+
         switch (mode)
         {
             case SurvivalMode.Coop:
@@ -368,6 +384,98 @@ public class SurvivalManager : MonoBehaviour
 
                 break;
         }
+    }
+
+
+    // =========================================================
+    // SURVIVAL SPEED SIGNS
+    // =========================================================
+
+    private IEnumerator ShowSpeedSignAfterSectionAdvance(int playerIndex)
+    {
+        // SurvivalTrackController.CompleteStage() invokes StageCompleted and
+        // only then calls AdvanceSection()/ApplyCurrentSection().
+        yield return null;
+
+        if (gameEnded ||
+            players == null ||
+            playerIndex < 0 ||
+            playerIndex >= players.Length)
+        {
+            yield break;
+        }
+
+        ShowSpeedSign(players[playerIndex]);
+    }
+
+    private void ShowSpeedSign(SurvivalPlayerRig rig)
+    {
+        if (rig == null ||
+            rig.track == null ||
+            rig.track.CurrentSection == null)
+        {
+            return;
+        }
+
+        if (speedSignConfig == null || speedSignConfig.prefab == null)
+        {
+            Debug.LogWarning(
+                "[SurvivalManager] Speed Sign Config/prefab is not assigned. " +
+                "Assign the same ObstacleConfig used by LevelManager.",
+                this);
+            return;
+        }
+
+        if (rig.speedSignSpawnTransform == null)
+        {
+            Debug.LogWarning(
+                $"[SurvivalManager] Speed Sign Spawn Transform is not assigned for '{rig.player?.name ?? "Player"}'.",
+                this);
+            return;
+        }
+
+        if (rig.worldSpeed == null)
+        {
+            Debug.LogError(
+                $"[SurvivalManager] WorldSpeed is not assigned for '{rig.player?.name ?? "Player"}'.",
+                this);
+            return;
+        }
+
+        GameObject signObject = Instantiate(
+            speedSignConfig.prefab.gameObject,
+            rig.speedSignSpawnTransform
+        );
+
+        Obstacle sign = signObject.GetComponent<Obstacle>();
+        if (sign == null)
+        {
+            Debug.LogError(
+                $"[SurvivalManager] Speed Sign prefab '{speedSignConfig.prefab.name}' has no Obstacle component on its root.",
+                signObject);
+            Destroy(signObject);
+            return;
+        }
+
+        // Uses the exact same initialization path as LevelManager.
+        sign.Initialize(rig.worldSpeed, speedSignConfig);
+
+        TextMeshPro speedText = sign.GetComponentInChildren<TextMeshPro>(true);
+        if (speedText != null)
+        {
+            speedText.text = rig.track.CurrentSection.displayedSpeed.ToString();
+        }
+        else
+        {
+            Debug.LogWarning(
+                $"[SurvivalManager] Speed Sign prefab '{speedSignConfig.prefab.name}' has no 3D TextMeshPro child.",
+                signObject);
+        }
+
+        Debug.Log(
+            $"[SurvivalManager] Speed sign spawned for '{rig.track.CurrentSection.stageName}' " +
+            $"with displayed speed {rig.track.CurrentSection.displayedSpeed}.",
+            signObject);
     }
 
 

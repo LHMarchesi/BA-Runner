@@ -807,8 +807,8 @@ MonoBehaviour:
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
   m_LocalBounds:
-    m_Center: {x: 139.9978, y: -38.76526, z: 0}
-    m_Extent: {x: 1443.0042, y: 287.42645, z: 0}
+    m_Center: {x: 138.61359, y: 57.83, z: 0}
+    m_Extent: {x: 1444.3884, y: 384.02173, z: 0}
   m_PointLightInnerAngle: 360
   m_PointLightOuterAngle: 360
   m_PointLightInnerRadius: 0
@@ -821,8 +821,8 @@ MonoBehaviour:
   m_ShapePath:
   - {x: -6.6636963, y: -305.86005, z: 0}
   - {x: -1295.639, y: -325.69266, z: 0}
-  - {x: -1302.5055, y: 235.47742, z: 0}
-  - {x: 1578.9983, y: 248.16089, z: 0.000026997877}
+  - {x: -1305.2738, y: 420.9547, z: 0}
+  - {x: 1572.0986, y: 441.35132, z: 0.000026997877}
   - {x: 1582.5015, y: -306.84415, z: 0}
 --- !u!4 &87111846
 Transform:
@@ -1843,6 +1843,7 @@ Transform:
   - {fileID: 86082555}
   - {fileID: 2006827619}
   - {fileID: 564265817}
+  - {fileID: 1840880816}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &311819893
@@ -4427,7 +4428,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bed07328d15862d408353af3f0303491, type: 2}
   m_sharedMaterial: {fileID: 3215362223813190319, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -4494,7 +4495,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &804172645
@@ -8523,6 +8524,7 @@ MonoBehaviour:
     distanceToStageText: {fileID: 1505056330}
     deathOverlay: {fileID: 0}
     reviveText: {fileID: 0}
+    speedSignSpawnTransform: {fileID: 1840880816}
   stagesToRevive: 4
   reviveDelay: 0.75
   opponentSpeedIncrease: 0.08
@@ -8534,6 +8536,7 @@ MonoBehaviour:
   teamScoreText: {fileID: 0}
   scoreCountDuration: 0.8
   mainMenuSceneName: MainMenu
+  speedSignConfig: {fileID: 11400000, guid: 87bfbcac498e49a4e8ac1a990765f495, type: 2}
   soloResultAdapter: {fileID: 1707368405}
   soloFinalScoreText: {fileID: 0}
   soloFinalStatsText: {fileID: 0}
@@ -9408,6 +9411,37 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &1840880815
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1840880816}
+  m_Layer: 5
+  m_Name: SpeedSingLane
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1840880816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840880815}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1396, y: 46, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 305895735}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1853916626
 GameObject:
   m_ObjectHideFlags: 0
@@ -10676,5 +10710,5 @@ SceneRoots:
   - {fileID: 75346444}
   - {fileID: 1201382077}
   - {fileID: 303879417}
-  - {fileID: 1477960657}
   - {fileID: 87111846}
+  - {fileID: 1477960657}

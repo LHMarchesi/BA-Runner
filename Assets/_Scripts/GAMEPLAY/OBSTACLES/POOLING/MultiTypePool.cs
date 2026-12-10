@@ -36,8 +36,14 @@ public class MultiTypePool : MonoBehaviour
     private Obstacle CreateNew(ObstacleConfig config, WorldSpeed worldSpeed)
     {
         Obstacle instance = Instantiate(config.prefab, transform);
-        instance.Initialize(worldSpeed, config);
+
+        // Instantiate() preserves the prefab's active state and invokes OnEnable.
+        // Disable it before Initialize so prewarming never starts obstacle behaviors.
+        // Initialize stores the config/world speed while inactive; the first real
+        // SetActive(true) from SpawnManager then triggers OnSpawned exactly at spawn.
         instance.gameObject.SetActive(false);
+        instance.Initialize(worldSpeed, config);
+
         return instance;
     }
 

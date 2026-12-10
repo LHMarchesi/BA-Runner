@@ -1210,7 +1210,7 @@ Transform:
   m_GameObject: {fileID: 186169591}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1538, y: -241, z: 0}
+  m_LocalPosition: {x: -746, y: 158, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1400,7 +1400,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '"ENZO ESTAS DESPEDIDO."'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bed07328d15862d408353af3f0303491, type: 2}
   m_sharedMaterial: {fileID: 7351701377598574298, guid: b407fcc31c65a9347a3bfe8487158422, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -3694,8 +3694,8 @@ MonoBehaviour:
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
   m_LocalBounds:
-    m_Center: {x: 139.9978, y: -38.76526, z: 0}
-    m_Extent: {x: 1443.0042, y: 287.42645, z: 0}
+    m_Center: {x: 130.67749, y: 47.980988, z: 0}
+    m_Extent: {x: 1452.3243, y: 374.1727, z: 0}
   m_PointLightInnerAngle: 360
   m_PointLightOuterAngle: 360
   m_PointLightInnerRadius: 0
@@ -3708,8 +3708,8 @@ MonoBehaviour:
   m_ShapePath:
   - {x: -6.6636963, y: -305.86005, z: 0}
   - {x: -1295.639, y: -325.69266, z: 0}
-  - {x: -1302.5055, y: 235.47742, z: 0}
-  - {x: 1578.9983, y: 248.16089, z: 0.000026997877}
+  - {x: -1321.1462, y: 416.33228, z: 0}
+  - {x: 1564.086, y: 421.65335, z: 0.000026997877}
   - {x: 1582.5015, y: -306.84415, z: 0}
 --- !u!4 &502562912
 Transform:
@@ -7231,25 +7231,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &1364248920
-RectTransform:
+--- !u!4 &1364248920
+Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1364248919}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2064, y: 355, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 498922452}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1034.4419, y: -142.45557}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1377862744
 GameObject:
   m_ObjectHideFlags: 0
@@ -7742,7 +7738,7 @@ Transform:
   m_GameObject: {fileID: 1433048745}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1538, y: -327.4, z: 0}
+  m_LocalPosition: {x: -746, y: -9.400024, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7773,7 +7769,7 @@ Transform:
   m_GameObject: {fileID: 1448671343}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1538, y: -80.6, z: 0}
+  m_LocalPosition: {x: -746, y: 237.4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10215,7 +10211,7 @@ Transform:
   m_GameObject: {fileID: 1810285075}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1538, y: -160, z: 0}
+  m_LocalPosition: {x: -746, y: 77, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

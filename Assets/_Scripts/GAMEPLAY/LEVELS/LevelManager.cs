@@ -151,7 +151,7 @@ public class LevelManager : MonoBehaviour
         if (sign == null)
             return;
 
-        TextMeshProUGUI text = sign.GetComponentInChildren<TextMeshProUGUI>();
+        TextMeshPro text = sign.GetComponentInChildren<TextMeshPro>();
         sign.Initialize(WorldSpeed, singConfig);
 
         if (text != null)

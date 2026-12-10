@@ -31,6 +31,7 @@ public class Obstacle : MonoBehaviour
     private IObstacleBehavior[] behaviors;
     private Action onDespawn;
     private int lastSpriteIndex = -1;
+    private bool spawnNotificationPending;
 
     /// <summary>
     /// Callback assigned by SpawnManager to return this instance to its pool.
@@ -57,9 +58,11 @@ public class Obstacle : MonoBehaviour
         config = obstacleConfig;
         CacheBehaviors();
 
-        // Supports pools that return an already-active instance.
-        if (isActiveAndEnabled && gameObject.activeInHierarchy)
-            NotifyBehaviorsSpawned();
+        // Do not notify obstacle behaviors from OnEnable before the pool has
+        // assigned its ObstacleConfig. This pending flag supports both pool orders:
+        // Initialize -> SetActive(true), and SetActive(true) -> Initialize.
+        spawnNotificationPending = true;
+        TryNotifyBehaviorsSpawned();
     }
 
     private void OnEnable()
@@ -70,21 +73,40 @@ public class Obstacle : MonoBehaviour
             ApplyRandomSprite();
 
         CacheBehaviors();
-        NotifyBehaviorsSpawned();
+
+        // MultiTypePool creates an obstacle, initializes it, disables it for the
+        // prewarm queue, and later enables it again when Get() dequeues it.
+        // Re-arm the callback every time an already-configured pooled obstacle
+        // becomes active. Without this, OnDisable clears the pending flag and
+        // SportCarBehavior.OnSpawned is never called on real reuse.
+        if (config != null)
+            spawnNotificationPending = true;
+
+        TryNotifyBehaviorsSpawned();
     }
 
     private void OnDisable()
     {
+        // The next OnEnable will re-arm notification when config is already set.
+        // Keep the assigned ObstacleConfig and WorldSpeed so a pooled instance can
+        // be activated directly by MultiTypePool.Get() without another Initialize().
+        spawnNotificationPending = false;
+
         // SpawnManager assigns a fresh callback for every new spawn.
         onDespawn = null;
     }
 
     private void Update()
     {
-        if (worldSpeed == null || behaviors == null || behaviors.Length == 0)
+        if (behaviors == null || behaviors.Length == 0)
             return;
 
-        float currentWorldSpeed = worldSpeed.CurrentWorldSpeed;
+        // Behavior logic (warning countdown, charge movement, etc.) must still tick
+        // even when a scene has not assigned WorldSpeed. Use neutral speed as a
+        // safe fallback instead of silently skipping every behavior.
+        float currentWorldSpeed = worldSpeed != null
+            ? worldSpeed.CurrentWorldSpeed
+            : 1f;
 
         for (int i = 0; i < behaviors.Length; i++)
         {
@@ -93,7 +115,8 @@ public class Obstacle : MonoBehaviour
                 behavior.Tick(speed * currentWorldSpeed);
         }
 
-        CheckDespawn();
+        if (config != null)
+            CheckDespawn();
     }
 
     /// <summary>
@@ -221,10 +244,20 @@ public class Obstacle : MonoBehaviour
         behaviors = GetComponents<IObstacleBehavior>();
     }
 
-    private void NotifyBehaviorsSpawned()
+    private void TryNotifyBehaviorsSpawned()
     {
-        if (behaviors == null)
+        if (!spawnNotificationPending ||
+            config == null ||
+            behaviors == null ||
+            !isActiveAndEnabled ||
+            !gameObject.activeInHierarchy)
+        {
             return;
+        }
+
+        // Consume the notification before invoking callbacks to prevent accidental
+        // duplicate OnSpawned calls if a behavior causes another lifecycle operation.
+        spawnNotificationPending = false;
 
         for (int i = 0; i < behaviors.Length; i++)
         {
