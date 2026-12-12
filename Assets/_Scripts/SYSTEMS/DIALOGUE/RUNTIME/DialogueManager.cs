@@ -28,6 +28,18 @@ public class DialogueManager : MonoBehaviour
     [Header("Delay")]
     [SerializeField] private Slider delayProgressBar;
 
+    [Header("Visual Novel Controls")]
+    [SerializeField] private Button previousNodeButton;
+    [SerializeField] private Button nextNodeButton;
+    [SerializeField] private Button pauseNodeButton;
+    [SerializeField] private Button quickSaveButton;
+
+    private readonly List<string> navigationHistory = new List<string>();
+    private int historyCursor = -1;
+    private int decisionBarrierIndex = -1;
+    private bool manualMode;
+    private bool isShowingChoices;
+
     [Header("Localization")]
     [SerializeField] private string localizationTable = "LocalizationTableBARUNNER";
     [SerializeField] private string dialogueAudioTable = "DialogueAudio";
@@ -70,8 +82,111 @@ public class DialogueManager : MonoBehaviour
         }
 
         ClearChoiceButtons();
+        ResolveNavigationButtons();
+        ConfigureNavigationButtons();
         EnterCinematics();
     }
+    private void ResolveNavigationButtons()
+    {
+        Button[] allButtons = FindObjectsOfType<Button>(true);
+        foreach (Button candidate in allButtons)
+        {
+            if (candidate == null) continue;
+            switch (candidate.gameObject.name)
+            {
+                case "PreviousNode": previousNodeButton = candidate; break;
+                case "nextNode": nextNodeButton = candidate; break;
+                case "pauseNode": pauseNodeButton = candidate; break;
+                case "QuickSave": quickSaveButton = candidate; break;
+            }
+        }
+    }
+
+    private void ConfigureNavigationButtons()
+    {
+        BindButton(previousNodeButton, HandlePreviousNode);
+        BindButton(nextNodeButton, HandleNextNode);
+        BindButton(pauseNodeButton, HandlePauseNode);
+        BindButton(quickSaveButton, HandleQuickSave);
+        RefreshNavigationButtons();
+    }
+
+    private void BindButton(Button button, UnityEngine.Events.UnityAction callback)
+    {
+        if (button == null)
+        {
+            Debug.LogWarning("[Dialogue UI] No se encontró uno de los botones de navegación.");
+            return;
+        }
+        button.onClick.RemoveListener(callback);
+        button.onClick.AddListener(callback);
+    }
+
+    private void RefreshNavigationButtons()
+    {
+        bool canGoBack = historyCursor > decisionBarrierIndex + 1 && historyCursor > 0;
+        if (previousNodeButton != null)
+        {
+            previousNodeButton.gameObject.SetActive(canGoBack);
+            previousNodeButton.interactable = canGoBack && !isTransitioning;
+        }
+        if (nextNodeButton != null)
+        {
+            bool canAdvance = currentNode != null && !dialogueEnded && !isShowingChoices;
+            nextNodeButton.gameObject.SetActive(canAdvance);
+            nextNodeButton.interactable = canAdvance && !isTransitioning;
+        }
+        if (pauseNodeButton != null)
+        {
+            pauseNodeButton.gameObject.SetActive(currentNode != null && !dialogueEnded);
+        }
+        if (quickSaveButton != null)
+        {
+            quickSaveButton.gameObject.SetActive(currentNode != null);
+            quickSaveButton.interactable = currentNode != null && !isTransitioning;
+        }
+    }
+
+    private void HandlePreviousNode()
+    {
+        if (isTransitioning || historyCursor <= decisionBarrierIndex + 1 || historyCursor <= 0) return;
+        historyCursor--;
+        ShowDialogue(navigationHistory[historyCursor], -1f, false, false);
+        RefreshNavigationButtons();
+    }
+
+    private void HandleNextNode()
+    {
+        if (isTransitioning || dialogueEnded || currentNode == null || isShowingChoices) return;
+        BlockDialogueInputForCurrentFrame();
+        AdvanceNode();
+    }
+
+    private void HandlePauseNode()
+    {
+        // El toque que activa/desactiva el modo manual no debe avanzar el diálogo.
+        BlockDialogueInputForCurrentFrame();
+        manualMode = !manualMode;
+        if (manualMode)
+        {
+            if (autoAdvanceCoroutine != null) StopAutoAdvance();
+        }
+        else if (currentNode != null && !dialogueEnded && !isShowingChoices && currentNode.Delay > 0f)
+        {
+            autoAdvanceCoroutine = StartCoroutine(AutoAdvanceCoroutine(activeDelayRemaining));
+        }
+        RefreshNavigationButtons();
+    }
+
+    private void HandleQuickSave()
+    {
+        if (ProgressionManager.Instance == null || currentNode == null) return;
+        ProgressionManager.Instance.SaveQuickSave(
+            isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+            currentNode.NodeID, activeDelayRemaining, dialogueEnded
+        );
+    }
+
     private bool IsChoiceAvailable(
        ChoiceData choice
    )
@@ -167,6 +282,12 @@ public class DialogueManager : MonoBehaviour
             if (!ProgressionManager.Instance.HasCheckpointForStage(expectedStage))
             {
                 ProgressionManager.Instance.SaveStoryCheckpoint(
+                    expectedStage,
+                    string.Empty,
+                    0f,
+                    false
+                );
+                ProgressionManager.Instance.SaveAutoSave(
                     expectedStage,
                     string.Empty,
                     0f,
@@ -338,7 +459,7 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private void ShowDialogue(string nodeID, float restoreRemainingDelay = -1f, bool resumeAsDialogueEnded = false)
+    private void ShowDialogue(string nodeID, float restoreRemainingDelay = -1f, bool resumeAsDialogueEnded = false, bool recordHistory = true)
     {
 
 
@@ -371,6 +492,17 @@ public class DialogueManager : MonoBehaviour
         StopCurrentNodeSFX();
         currentNode = node;
         lastDisplayedNodeID = currentNode.NodeID;
+        if (recordHistory)
+        {
+            if (historyCursor < navigationHistory.Count - 1)
+                navigationHistory.RemoveRange(historyCursor + 1, navigationHistory.Count - historyCursor - 1);
+            if (navigationHistory.Count == 0 || navigationHistory[navigationHistory.Count - 1] != currentNode.NodeID)
+            {
+                navigationHistory.Add(currentNode.NodeID);
+                historyCursor = navigationHistory.Count - 1;
+            }
+        }
+        isShowingChoices = false;
         dialogueEnded = false;
         activeDelayRemaining = currentNode.Delay;
         checkpointSaveTimer = 0f;
@@ -407,16 +539,6 @@ public class DialogueManager : MonoBehaviour
         if (!resumeAsDialogueEnded)
             PlayNodeAudio(currentNode);
 
-        ProgressionManager progression = ProgressionManager.Instance;
-        if (progression != null)
-        {
-            progression.SaveStoryCheckpoint(
-                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
-                currentNode.NodeID,
-                Mathf.Max(0f, restoreRemainingDelay >= 0f ? restoreRemainingDelay : currentNode.Delay),
-                resumeAsDialogueEnded
-            );
-        }
 
         ClearChoiceButtons();
         if (ChooseOptionText != null)
@@ -425,6 +547,7 @@ public class DialogueManager : MonoBehaviour
         if (resumeAsDialogueEnded)
         {
             EndDialogue();
+            RefreshNavigationButtons();
             return;
         }
 
@@ -435,10 +558,9 @@ public class DialogueManager : MonoBehaviour
 
         if (availableChoices.Count > 0)
         {
-            SetupChoiceButtons(
-                availableChoices
-            );
-
+            isShowingChoices = true;
+            SetupChoiceButtons(availableChoices);
+            RefreshNavigationButtons();
             return;
         }
 
@@ -450,8 +572,10 @@ public class DialogueManager : MonoBehaviour
                 : currentNode.Delay;
 
             activeDelayRemaining = delayToUse;
-            autoAdvanceCoroutine = StartCoroutine(AutoAdvanceCoroutine(delayToUse));
+            if (!manualMode)
+                autoAdvanceCoroutine = StartCoroutine(AutoAdvanceCoroutine(delayToUse));
         }
+        RefreshNavigationButtons();
     }
 
     private void SetupChoiceButtons(
@@ -516,7 +640,10 @@ public class DialogueManager : MonoBehaviour
                 );
 
                 ClearChoiceButtons();
+                isShowingChoices = false;
+                decisionBarrierIndex = historyCursor;
                 ChooseOptionText.gameObject.SetActive(false);
+                RefreshNavigationButtons();
 
                 if (ProgressionManager.Instance == null)
                 {
@@ -533,9 +660,6 @@ public class DialogueManager : MonoBehaviour
                     choices,
                     choicesAreExclusive
                 );
-
-                // The chosen flags are persisted before navigating to the destination node.
-                SaveCurrentStoryCheckpoint();
 
                 if (capturedChoice.FlagsToSet != null &&
                     capturedChoice.FlagsToSet.Count > 0)
@@ -683,6 +807,7 @@ public class DialogueManager : MonoBehaviour
 
         continueButton.gameObject.SetActive(true);
         continueButton.interactable = true;
+        RefreshNavigationButtons();
 
         Debug.Log(
             $"[Dialogue] Diálogo finalizado. " +
@@ -758,6 +883,12 @@ public class DialogueManager : MonoBehaviour
         );
 
         ShowDialogue(destination);
+        if (ProgressionManager.Instance != null)
+            ProgressionManager.Instance.SaveAutoSave(
+                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+                currentNode != null ? currentNode.NodeID : destination,
+                activeDelayRemaining, false
+            );
     }
 
     private void AdvanceNode()
@@ -786,7 +917,6 @@ public class DialogueManager : MonoBehaviour
     )
     {
         float elapsed = 0f;
-        float saveTimer = 0f;
         float safeDelay = Mathf.Max(0f, delay);
         activeDelayRemaining = safeDelay;
 
@@ -816,21 +946,10 @@ public class DialogueManager : MonoBehaviour
                     : Mathf.Clamp01((elapsedBeforeRestore + elapsed) / originalDelay);
             }
 
-            // Save at a low cadence. Time.unscaledDeltaTime lets the checkpoint
-            // remain current while Time.timeScale is zero in the Pause menu.
-            saveTimer += Time.unscaledDeltaTime;
-            if (saveTimer >= 1f)
-            {
-                saveTimer = 0f;
-                SaveCurrentStoryCheckpoint();
-            }
-
             yield return null;
         }
 
         activeDelayRemaining = 0f;
-        SaveCurrentStoryCheckpoint();
-
         if (delayProgressBar != null)
             delayProgressBar.gameObject.SetActive(false);
 
@@ -1422,12 +1541,8 @@ public class DialogueManager : MonoBehaviour
 
         if (ProgressionManager.Instance != null)
         {
-            ProgressionManager.Instance.SaveStoryCheckpoint(
-                StoryCheckpointStage.Gameplay,
-                string.Empty,
-                0f,
-                false
-            );
+            ProgressionManager.Instance.SaveStoryCheckpoint(StoryCheckpointStage.Gameplay, string.Empty, 0f, false);
+            ProgressionManager.Instance.SaveAutoSave(StoryCheckpointStage.Gameplay, string.Empty, 0f, false);
         }
 
         GameManager.Instance.IsOutro = false;
@@ -1444,6 +1559,9 @@ public class DialogueManager : MonoBehaviour
             GameManager.Instance.CurrentState == GameState.Pause)
             return;
 
+        // El toque global sigue avanzando tanto en modo automático como manual.
+        // En modo manual no existe avance por temporizador, pero el jugador puede
+        // avanzar tocando la pantalla o usando el botón Siguiente.
         if (HasVisibleChoiceButtons())
             return;
 
@@ -1454,7 +1572,9 @@ public class DialogueManager : MonoBehaviour
         Vector2 touchPosition =
             Touchscreen.current.primaryTouch.position.ReadValue();
 
-        if (IsTouchOverChoiceButton(touchPosition))
+        // Evita que un toque sobre cualquier botón de UI también active el avance
+        // global del diálogo (Previous, Next, Pause, QuickSave, Continue o choices).
+        if (IsTouchOverUIButton(touchPosition))
             return;
 
         if (string.IsNullOrWhiteSpace(currentNode.NextNodeID))
@@ -1479,10 +1599,20 @@ public class DialogueManager : MonoBehaviour
         return false;
     }
 
-    private bool IsTouchOverChoiceButton(Vector2 screenPosition)
+    private bool IsTouchOverUIButton(Vector2 screenPosition)
     {
         if (EventSystem.current == null)
             return false;
+
+        // Con Input System + InputSystemUIInputModule, comprobar el pointerId
+        // del dedo evita depender únicamente del RaycastAll, que puede no
+        // detectar el botón en el mismo frame en que se procesa el toque.
+        if (Touchscreen.current != null)
+        {
+            int touchId = Touchscreen.current.primaryTouch.touchId.ReadValue();
+            if (EventSystem.current.IsPointerOverGameObject(touchId))
+                return true;
+        }
 
         PointerEventData pointerData =
             new PointerEventData(EventSystem.current)
@@ -1497,15 +1627,24 @@ public class DialogueManager : MonoBehaviour
 
         foreach (RaycastResult result in raycastResults)
         {
+            // No avanzar si el toque ocurrió sobre un Button de Unity UI.
+            // También se reconocen componentes que gestionan el puntero directamente,
+            // como MobilePauseButton (IPointerClickHandler), aunque no tengan un
+            // listener asignado en Button.onClick.
             Button hitButton = result.gameObject.GetComponentInParent<Button>();
-            if (hitButton == null)
-                continue;
+            if (hitButton != null &&
+                hitButton.gameObject.activeInHierarchy &&
+                hitButton.IsInteractable())
+                return true;
 
-            foreach (Button choiceButton in choiceButtons)
+            MonoBehaviour[] pointerHandlers =
+                result.gameObject.GetComponentsInParent<MonoBehaviour>(true);
+
+            foreach (MonoBehaviour pointerHandler in pointerHandlers)
             {
-                if (choiceButton != null &&
-                    choiceButton.gameObject.activeInHierarchy &&
-                    hitButton == choiceButton)
+                if (pointerHandler != null &&
+                    pointerHandler.isActiveAndEnabled &&
+                    pointerHandler is IPointerClickHandler)
                     return true;
             }
         }
@@ -1518,23 +1657,20 @@ public class DialogueManager : MonoBehaviour
         if (ProgressionManager.Instance == null || currentNode == null)
             return;
 
-        ProgressionManager.Instance.SaveStoryCheckpoint(
+        ProgressionManager.Instance.SaveAutoSave(
             isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
-            currentNode.NodeID,
-            activeDelayRemaining,
-            false
+            currentNode.NodeID, activeDelayRemaining, false
         );
     }
 
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (pauseStatus)
-            SaveCurrentStoryCheckpoint();
+        // No se sobrescribe Auto Save al pausar la aplicación.
     }
 
     private void OnApplicationQuit()
     {
-        SaveCurrentStoryCheckpoint();
+        // Los guardados narrativos solo cambian en decisiones/transiciones o Quick Save.
     }
 
     private void BlockDialogueInputForCurrentFrame()
@@ -1635,11 +1771,10 @@ public class DialogueManager : MonoBehaviour
             continueTransitionCoroutine = null;
         }
 
-        if (continueButton != null)
-        {
-            continueButton.onClick.RemoveListener(
-                HandleContinueButton
-            );
-        }
+        if (continueButton != null) continueButton.onClick.RemoveListener(HandleContinueButton);
+        if (previousNodeButton != null) previousNodeButton.onClick.RemoveListener(HandlePreviousNode);
+        if (nextNodeButton != null) nextNodeButton.onClick.RemoveListener(HandleNextNode);
+        if (pauseNodeButton != null) pauseNodeButton.onClick.RemoveListener(HandlePauseNode);
+        if (quickSaveButton != null) quickSaveButton.onClick.RemoveListener(HandleQuickSave);
     }
 }

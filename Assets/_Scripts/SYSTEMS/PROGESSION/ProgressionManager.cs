@@ -60,6 +60,11 @@ public class ProgressionManager : MonoBehaviour
     private const string StoryCheckpointDelayKey = "StoryCheckpointDelay";
     private const string StoryCheckpointDialogueEndedKey = "StoryCheckpointDialogueEnded";
 
+    // Independent narrative save slots.
+    private const string AutoSavePrefix = "StoryAutoSave_";
+    private const string QuickSavePrefix = "StoryQuickSave_";
+
+
     public bool RegisterLevelCompletionTime(
         Level_Scriptable level,
         float completionTime)
@@ -470,6 +475,7 @@ public class ProgressionManager : MonoBehaviour
         _pendingCompletionTime = -1f;
         CurrentLevel = startingLevel;
         ClearStoryCheckpoint(false);
+        ClearNarrativeSaves();
         DiscoverStartingLevelIfNeeded();
         SaveProgress();
 
@@ -486,6 +492,7 @@ public class ProgressionManager : MonoBehaviour
 
         _pendingCompletionTime = -1f;
         ClearStoryCheckpoint(false);
+        ClearNarrativeSaves();
 
         CurrentLevel = startingLevel;
 
@@ -554,6 +561,7 @@ public class ProgressionManager : MonoBehaviour
         if (next == null)
         {
             ClearStoryCheckpoint(false);
+            ClearNarrativeSaves();
             SaveProgress();
 
             if (GameManager.Instance != null)
@@ -583,6 +591,7 @@ public class ProgressionManager : MonoBehaviour
 
         CurrentLevel = next;
         SaveStoryCheckpoint(StoryCheckpointStage.Intro, string.Empty, 0f, false);
+        SaveAutoSave(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveProgress();
 
         Debug.Log(
@@ -675,6 +684,7 @@ public class ProgressionManager : MonoBehaviour
 
         CurrentLevel = level;
         SaveStoryCheckpoint(StoryCheckpointStage.Intro, string.Empty, 0f, false);
+        SaveAutoSave(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveProgress();
 
         if (GameManager.Instance != null)
@@ -730,6 +740,88 @@ public class ProgressionManager : MonoBehaviour
     // ── Persistencia ─────────────────────────────────────────────────────────
 
     // ── Story checkpoint ────────────────────────────────────────────────────
+
+    public bool HasQuickSave => PlayerPrefs.GetInt(QuickSavePrefix + "Exists", 0) == 1;
+    public bool HasAutoSave => PlayerPrefs.GetInt(AutoSavePrefix + "Exists", 0) == 1;
+
+    public void SaveAutoSave(StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded = false)
+    {
+        SaveNarrativeSlot(AutoSavePrefix, stage, nodeID, remainingDelay, dialogueEnded);
+    }
+
+    public void SaveQuickSave(StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded = false)
+    {
+        SaveNarrativeSlot(QuickSavePrefix, stage, nodeID, remainingDelay, dialogueEnded);
+        Debug.Log("[Progression] Quick Save guardado.");
+    }
+
+    private void SaveNarrativeSlot(string prefix, StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded)
+    {
+        if (CurrentLevel == null || string.IsNullOrWhiteSpace(CurrentLevel.LevelID) || stage == StoryCheckpointStage.None)
+        {
+            Debug.LogWarning("[Progression] No se pudo guardar: nivel o etapa inválidos.");
+            return;
+        }
+
+        PlayerPrefs.SetInt(prefix + "Exists", 1);
+        PlayerPrefs.SetInt(prefix + "Stage", (int)stage);
+        PlayerPrefs.SetString(prefix + "Level", CurrentLevel.LevelID);
+        PlayerPrefs.SetString(prefix + "Node", nodeID ?? string.Empty);
+        PlayerPrefs.SetFloat(prefix + "Delay", Mathf.Max(0f, remainingDelay));
+        PlayerPrefs.SetInt(prefix + "Ended", dialogueEnded ? 1 : 0);
+        PlayerPrefs.SetString(prefix + "Flags", SerializeHashSet(_activeFlags));
+        PlayerPrefs.SetString(prefix + "Timestamp", System.DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+        PlayerPrefs.Save();
+    }
+
+    private void LoadMostRecentNarrativeSlot()
+    {
+        bool hasAuto = PlayerPrefs.GetInt(AutoSavePrefix + "Exists", 0) == 1;
+        bool hasQuick = PlayerPrefs.GetInt(QuickSavePrefix + "Exists", 0) == 1;
+        if (!hasAuto && !hasQuick) return;
+
+        long autoTime = hasAuto ? ParseSaveTimestamp(AutoSavePrefix) : long.MinValue;
+        long quickTime = hasQuick ? ParseSaveTimestamp(QuickSavePrefix) : long.MinValue;
+        string prefix = quickTime > autoTime ? QuickSavePrefix : AutoSavePrefix;
+
+        string levelID = PlayerPrefs.GetString(prefix + "Level", string.Empty);
+        Level_Scriptable savedLevel = FindLevelByIDOrName(levelID);
+        if (savedLevel == null)
+        {
+            Debug.LogWarning("[Progression] El guardado narrativo apunta a un nivel inexistente: " + levelID);
+            return;
+        }
+
+        CurrentLevel = savedLevel;
+        _activeFlags.Clear();
+        DeserializeHashSet(PlayerPrefs.GetString(prefix + "Flags", string.Empty), _activeFlags);
+
+        storyCheckpointStage = (StoryCheckpointStage)PlayerPrefs.GetInt(prefix + "Stage", 0);
+        storyCheckpointLevelID = savedLevel.LevelID;
+        storyCheckpointNodeID = PlayerPrefs.GetString(prefix + "Node", string.Empty);
+        storyCheckpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(prefix + "Delay", 0f));
+        storyCheckpointDialogueEnded = PlayerPrefs.GetInt(prefix + "Ended", 0) == 1;
+        WriteStoryCheckpointPrefs();
+        SaveProgress();
+
+        Debug.Log("[Progression] Continue cargará " + (prefix == QuickSavePrefix ? "Quick Save" : "Auto Save") + ".");
+    }
+
+    private long ParseSaveTimestamp(string prefix)
+    {
+        long.TryParse(PlayerPrefs.GetString(prefix + "Timestamp", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long value);
+        return value;
+    }
+
+    public void ClearNarrativeSaves()
+    {
+        foreach (string prefix in new[] { AutoSavePrefix, QuickSavePrefix })
+        {
+            foreach (string suffix in new[] { "Exists", "Stage", "Level", "Node", "Delay", "Ended", "Flags", "Timestamp" })
+                PlayerPrefs.DeleteKey(prefix + suffix);
+        }
+        PlayerPrefs.Save();
+    }
 
     public void SaveStoryCheckpoint(
         StoryCheckpointStage stage,
@@ -871,6 +963,7 @@ public class ProgressionManager : MonoBehaviour
             CurrentLevel = startingLevel;
 
         LoadStoryCheckpoint();
+        LoadMostRecentNarrativeSlot();
 
         DiscoverStartingLevelIfNeeded();
 
