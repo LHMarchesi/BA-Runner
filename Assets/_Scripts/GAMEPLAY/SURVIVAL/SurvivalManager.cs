@@ -951,68 +951,34 @@ public class SurvivalManager : MonoBehaviour
 
     }
 
-    [Header("Tutorial")]
-    [SerializeField] private float tutorialFadeInDuration = 0.35f;
-    [SerializeField] private float tutorialVisibleDuration = 1.2f;
-    [SerializeField] private float tutorialFadeOutDuration = 0.5f;
+    private TouchControlsTutorial touchControlsTutorial;
 
-    private CanvasGroup tutorialCanvasGroup;
-    private Sequence tutorialSequence;
     private void PlayTutorialFade()
     {
         if (tutorialImage == null)
+        {
+            Debug.LogWarning("[SurvivalManager] Touch controls tutorial root is not assigned.", this);
             return;
+        }
 
+        // Resolve the component from the assigned root (or its children) so the
+        // existing tutorialImage Inspector reference can be preserved.
+        if (touchControlsTutorial == null)
+            touchControlsTutorial = tutorialImage.GetComponent<TouchControlsTutorial>();
 
-        tutorialCanvasGroup =
-            tutorialImage.GetComponent<CanvasGroup>();
+        if (touchControlsTutorial == null)
+            touchControlsTutorial = tutorialImage.GetComponentInChildren<TouchControlsTutorial>(true);
 
-        tutorialSequence?.Kill();
+        if (touchControlsTutorial == null)
+        {
+            Debug.LogWarning(
+                "[SurvivalManager] No TouchControlsTutorial component was found on tutorialImage or its children. " +
+                "Add the component and assign the Up, Down and Forward arrows.",
+                tutorialImage);
+            return;
+        }
 
-        tutorialImage.SetActive(true);
-
-        tutorialCanvasGroup.alpha = 0f;
-
-        tutorialCanvasGroup.interactable = false;
-
-        tutorialCanvasGroup.blocksRaycasts = false;
-
-        tutorialSequence =
-            DOTween.Sequence();
-
-
-        tutorialSequence.Append(
-            tutorialCanvasGroup.DOFade(
-                1f,
-                tutorialFadeInDuration
-            )
-        );
-
-
-        tutorialSequence.AppendInterval(
-            tutorialVisibleDuration
-        );
-
-
-        tutorialSequence.Append(
-            tutorialCanvasGroup.DOFade(
-                0f,
-                tutorialFadeOutDuration
-            )
-        );
-
-
-        tutorialSequence.OnComplete(
-            () =>
-            {
-                if (tutorialImage != null)
-                {
-                    tutorialImage.SetActive(false);
-                }
-
-                tutorialSequence = null;
-            }
-        );
+        touchControlsTutorial.ShowTutorial();
     }
 
     private void EnsureSoloResultTexts()
@@ -1315,7 +1281,6 @@ public class SurvivalManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        tutorialSequence?.Kill();
         scoreCountTween?.Kill();
         StopNewRecordPulse();
     }
