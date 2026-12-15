@@ -1,6 +1,11 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Inspector-authored connection between two level nodes.
+/// This component only controls visibility; it never changes the line's
+/// RectTransform, hierarchy, position, rotation, scale, or size.
+/// </summary>
 public class LevelConnectionUI : MonoBehaviour
 {
     [Header("Connection")]
@@ -21,6 +26,8 @@ public class LevelConnectionUI : MonoBehaviour
             return;
 
         bool shouldShow =
+            fromLevel != null &&
+            toLevel != null &&
             ProgressionManager.Instance.IsLevelDiscovered(fromLevel) &&
             ProgressionManager.Instance.IsLevelDiscovered(toLevel);
 

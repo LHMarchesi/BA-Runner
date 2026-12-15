@@ -22,7 +22,11 @@ public class Gameplay_UIHandler : MonoBehaviour
     [SerializeField] TextMeshProUGUI completionTime;
     [SerializeField] SceneTransition transitionToCinematics;
     [Header("Mobile Controls")]
+    [Tooltip("Root container for the large touch hitboxes. If left empty, the handler looks for a GameObject named 'MobileControls'.")]
+    [SerializeField] private GameObject mobileControlsRoot;
     [SerializeField] private GameObject mobilePauseButtonRoot;
+
+    private WorldSpeed[] worldSpeedSystems;
     [SerializeField] AudioClip countdownBeep;
     [SerializeField] private AudioClip starCollectSFX;
     [SerializeField] private AudioClip lvlCompleted;
@@ -34,6 +38,85 @@ public class Gameplay_UIHandler : MonoBehaviour
     private bool hasRunEnded;
     private bool restartRequested;
     private Coroutine loseSequenceCoroutine;
+
+    private void Awake()
+    {
+        ResolveMobileControlsRoot();
+    }
+
+    private void ResolveMobileControlsRoot()
+    {
+        if (mobileControlsRoot != null)
+            return;
+
+        // The current SampleScene has a full-screen RectTransform named MobileControls.
+        // Disabling this parent disables all three oversized transparent touch hitboxes.
+        GameObject found = GameObject.Find("MobileControls");
+        if (found != null)
+        {
+            mobileControlsRoot = found;
+            Debug.Log("[Gameplay UI] MobileControls root found automatically.", this);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "[Gameplay UI] MobileControls root was not assigned and no active GameObject named 'MobileControls' was found. " +
+                "Assign the root in the Inspector so touch hitboxes cannot block the result UI.",
+                this);
+        }
+    }
+
+    private void SetMobileGameplayControlsActive(bool active)
+    {
+        if (mobileControlsRoot == null)
+            ResolveMobileControlsRoot();
+
+        if (mobileControlsRoot != null && mobileControlsRoot.activeSelf != active)
+            mobileControlsRoot.SetActive(active);
+
+        if (mobilePauseButtonRoot != null && mobilePauseButtonRoot.activeSelf != active)
+            mobilePauseButtonRoot.SetActive(active);
+    }
+
+    private void CacheWorldSpeedSystems()
+    {
+        if (worldSpeedSystems == null || worldSpeedSystems.Length == 0)
+            worldSpeedSystems = FindObjectsOfType<WorldSpeed>(true);
+    }
+
+    private void FreezeGameplayWorld()
+    {
+        CacheWorldSpeedSystems();
+
+        if (worldSpeedSystems != null)
+        {
+            for (int i = 0; i < worldSpeedSystems.Length; i++)
+            {
+                if (worldSpeedSystems[i] != null)
+                    worldSpeedSystems[i].SetFrozen(true);
+            }
+        }
+
+        // Stops scaled-time movement and generation in the road, obstacles,
+        // and the scrolling background materials. The win UI uses unscaled time.
+        Time.timeScale = 0f;
+        Debug.Log("[Gameplay UI] Gameplay world frozen after level completion.", this);
+    }
+
+    private void RestoreGameplayWorldClock()
+    {
+        Time.timeScale = 1f;
+        CacheWorldSpeedSystems();
+
+        if (worldSpeedSystems != null)
+        {
+            for (int i = 0; i < worldSpeedSystems.Length; i++)
+            {
+                if (worldSpeedSystems[i] != null)
+                    worldSpeedSystems[i].SetFrozen(false);
+            }
+        }
+    }
 
     private void OnEnable()
     {
@@ -53,6 +136,10 @@ public class Gameplay_UIHandler : MonoBehaviour
     }
     private void Start()
     {
+        // SceneTransition restores the clock before loading a gameplay scene.
+        // Keep this reset as a safety net for direct scene launches in the Editor.
+        RestoreGameplayWorldClock();
+
         if (loseScreen != null) loseScreen.SetActive(false);
         if (indicator != null) indicator.SetActive(false);
         if (completionTime != null) completionTime.gameObject.SetActive(false);
@@ -60,7 +147,7 @@ public class Gameplay_UIHandler : MonoBehaviour
         hasRunEnded = false;
         restartRequested = false;
         loseSequenceCoroutine = null;
-        if (mobilePauseButtonRoot != null) mobilePauseButtonRoot.SetActive(true);
+        SetMobileGameplayControlsActive(true);
     }
     public void PauseGame()
     {
@@ -85,6 +172,8 @@ public class Gameplay_UIHandler : MonoBehaviour
         {
             Debug.LogError("[Gameplay UI] transitionToCinematics no está asignado.");
             isContinuing = false;
+            if (winBtnContinue != null)
+                winBtnContinue.interactable = true;
             return;
         }
         GameManager.Instance.IsOutro = true;
@@ -153,7 +242,6 @@ public class Gameplay_UIHandler : MonoBehaviour
             loseSequenceCoroutine = null;
         }
 
-        Time.timeScale = 1f;
         GameManager.Instance.IsOutro = false;
 
         // The old Lose Retry UnityEvent hid this panel independently. Keep that
@@ -187,52 +275,102 @@ public class Gameplay_UIHandler : MonoBehaviour
             button.interactable = interactable;
     }
 
-    IEnumerator WinSequence(int starsEarned, float completionTimeValue)
+    private IEnumerator WinSequence(int starsEarned, float completionTimeValue)
     {
-        foreach (var star in stars) if (star != null) star.gameObject.SetActive(false);
-        if (winBtnContinue != null) winBtnContinue.gameObject.SetActive(false);
-        if (winRestartBtn != null) winRestartBtn.gameObject.SetActive(false);
+        if (stars != null)
+        {
+            foreach (Image star in stars)
+            {
+                if (star != null)
+                    star.gameObject.SetActive(false);
+            }
+        }
+
+        if (winBtnContinue != null)
+            winBtnContinue.gameObject.SetActive(false);
+
+        if (winRestartBtn != null)
+            winRestartBtn.gameObject.SetActive(false);
+
         if (WinImage != null)
         {
-            WinImage.sprite = ProgressionManager.Instance.CurrentLevel.winLevelImage;
+            if (ProgressionManager.Instance != null &&
+                ProgressionManager.Instance.CurrentLevel != null)
+            {
+                WinImage.sprite = ProgressionManager.Instance.CurrentLevel.winLevelImage;
+            }
+
             WinImage.gameObject.SetActive(true);
-            WinImage.color = new Color(1, 1, 1, 0);
-            yield return WinImage.DOFade(1, 0.5f).WaitForCompletion();
+            WinImage.color = new Color(1f, 1f, 1f, 0f);
+            yield return WinImage.DOFade(1f, 0.5f)
+                .SetUpdate(true)
+                .WaitForCompletion();
         }
-        yield return new WaitForSeconds(0.5f);
-        for (int i = 0; i < starsEarned && i < stars.Length; i++)
+
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        int starCount = stars != null
+            ? Mathf.Clamp(starsEarned, 0, stars.Length)
+            : 0;
+
+        for (int i = 0; i < starCount; i++)
         {
-            var star = stars[i]; if (star == null) continue;
-            star.gameObject.SetActive(true); star.transform.localScale = Vector3.zero; star.color = new Color(1, 1, 1, 0);
+            Image star = stars[i];
+            if (star == null)
+                continue;
+
+            star.gameObject.SetActive(true);
+            star.transform.localScale = Vector3.zero;
+            star.color = new Color(1f, 1f, 1f, 0f);
         }
-        for (int i = 0; i < starsEarned && i < stars.Length; i++)
+
+        for (int i = 0; i < starCount; i++)
         {
-            var star = stars[i]; if (star == null) continue;
-            star.DOFade(1, 0.5f).WaitForCompletion();
-            DG.Tweening.Sequence seq = DOTween.Sequence();
-            seq.Append(star.transform.DOScale(1.3f, 0.2f).SetEase(Ease.OutBack));
-            seq.Append(star.transform.DOScale(1.4f, 0.1f));
-            seq.Join(star.transform.DOScaleY(0.8f, 0.1f).SetLoops(2, LoopType.Yoyo));
-            yield return seq.WaitForCompletion();
-            if (AudioManager.Instance != null && starCollectSFX != null) AudioManager.Instance.PlaySFX(starCollectSFX);
-            yield return new WaitForSeconds(0.5f);
+            Image star = stars[i];
+            if (star == null)
+                continue;
+
+            Sequence sequence = DOTween.Sequence().SetUpdate(true);
+            sequence.Join(star.DOFade(1f, 0.5f));
+            sequence.Append(star.transform.DOScale(1.3f, 0.2f).SetEase(Ease.OutBack));
+            sequence.Append(star.transform.DOScale(1.4f, 0.1f));
+            sequence.Join(
+                star.transform.DOScaleY(0.8f, 0.1f)
+                    .SetLoops(2, LoopType.Yoyo));
+
+            yield return sequence.WaitForCompletion();
+
+            if (AudioManager.Instance != null && starCollectSFX != null)
+                AudioManager.Instance.PlaySFX(starCollectSFX);
+
+            yield return new WaitForSecondsRealtime(0.5f);
         }
-        if (AudioManager.Instance != null && lvlCompleted != null) AudioManager.Instance.PlaySFX(lvlCompleted);
+
+        if (AudioManager.Instance != null && lvlCompleted != null)
+            AudioManager.Instance.PlaySFX(lvlCompleted);
+
         if (completionTime != null)
         {
             completionTime.gameObject.SetActive(true);
             TimeSpan time = TimeSpan.FromSeconds(completionTimeValue);
-            completionTime.text += $"{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds / 10:00}";
+            completionTime.text =
+                $"{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds / 10:00}";
         }
-        yield return new WaitForSeconds(.2f);
+
+        yield return new WaitForSecondsRealtime(0.2f);
+
         if (winBtnContinue != null)
-        {
             winBtnContinue.gameObject.SetActive(true);
-        }
-        if (indicator != null) indicator.SetActive(true);
-        yield return new WaitForSeconds(.5f);
-        if (winRestartBtn != null) winRestartBtn.gameObject.SetActive(true);
+
+        if (indicator != null)
+            indicator.SetActive(true);
+
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        if (winRestartBtn != null)
+            winRestartBtn.gameObject.SetActive(true);
     }
+
     void InitializeEvents()
     {
         levelResultBinding = new EventBinding<OnLevelCompletedEvent>(OnLevelResult);
@@ -244,14 +382,20 @@ public class Gameplay_UIHandler : MonoBehaviour
     }
     void OnLevelResult(OnLevelCompletedEvent e)
     {
+        if (hasRunEnded)
+            return;
+
         hasRunEnded = true;
-        if (mobilePauseButtonRoot != null) mobilePauseButtonRoot.SetActive(false);
+        SetMobileGameplayControlsActive(false);
+        FreezeGameplayWorld();
         StartCoroutine(WinSequence(e.stars, e.completionTime));
     }
+
     void OnPlayerDeath(OnPlayerDeathEvent e)
     {
         hasRunEnded = true;
-        if (mobilePauseButtonRoot != null) mobilePauseButtonRoot.SetActive(false);
+        SetMobileGameplayControlsActive(false);
+
         if (loseSequenceCoroutine == null)
             loseSequenceCoroutine = StartCoroutine(LoseSequence());
     }

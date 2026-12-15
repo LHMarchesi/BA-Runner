@@ -5189,6 +5189,7 @@ MonoBehaviour:
   countDownText: {fileID: 396341152}
   completionTime: {fileID: 1869186709}
   transitionToCinematics: {fileID: 1377862745}
+  mobileControlsRoot: {fileID: 640276402}
   mobilePauseButtonRoot: {fileID: 1802723825}
   countdownBeep: {fileID: 8300000, guid: 0da3f43629b6aa1afa83a20fdbe8e870, type: 3}
   starCollectSFX: {fileID: 8300000, guid: 2d899b12b969c01449330f9c9fe9a55e, type: 3}

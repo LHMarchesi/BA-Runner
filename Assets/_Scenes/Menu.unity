@@ -4807,6 +4807,60 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1094562952}
   m_CullTransparentMesh: 1
+--- !u!1 &1140072493
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1140072495}
+  - component: {fileID: 1140072494}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1140072494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140072493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 377e23ba1ce0f114b90deb07f8fc0161, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BAProgressionDiagnostics
+  levels:
+  - {fileID: 11400000, guid: 8332c665533ee024898a4a8a0cf779f8, type: 2}
+  - {fileID: 11400000, guid: c7341cd0f5e530d48a66d2732a8fb97b, type: 2}
+  - {fileID: 11400000, guid: 7a9c4caeeb7498a468589b4c9b510718, type: 2}
+  - {fileID: 11400000, guid: 4e9fb1c1e4e4b0c4081ae3292e8ce699, type: 2}
+  - {fileID: 11400000, guid: 25c914e4791e71d42aa3d3abd985560e, type: 2}
+  - {fileID: 11400000, guid: 9cb8c63a89b07a141a5b0352d8d767fd, type: 2}
+  - {fileID: 11400000, guid: 23aa1e71a52bed14eb230499cf6b95c0, type: 2}
+  - {fileID: 11400000, guid: f92bf9f71554fe84382ee444e8aec151, type: 2}
+  - {fileID: 11400000, guid: 3014024ca1e3621409a4a0d0e4a39558, type: 2}
+--- !u!4 &1140072495
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140072493}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 574.14874, y: 790.2191, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1148061591
 GameObject:
   m_ObjectHideFlags: 0
@@ -10693,3 +10747,4 @@ SceneRoots:
   - {fileID: 2134131760}
   - {fileID: 215968560}
   - {fileID: 1217752089}
+  - {fileID: 1140072495}

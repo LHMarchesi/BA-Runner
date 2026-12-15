@@ -167,6 +167,13 @@ public class DialogueGraphImporter : ScriptedImporter
                     EndsCinematic =
                         GetPortValue<bool>(
                             endsCinematicPort
+                        ),
+
+                    MinStarsRequired =
+                        GetPortValue<int>(
+                            node.GetInputPortByName(
+                                $"Choice {index} Min Stars"
+                            )
                         )
                 };
 

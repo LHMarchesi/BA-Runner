@@ -7,6 +7,7 @@ public class LevelSelectManager : MonoBehaviour
     [SerializeField] private List<LevelNodeUI> levelNodes = new List<LevelNodeUI>();
 
     [Header("Connections")]
+    [Tooltip("Asigná acá únicamente las líneas que dibujaste y posicionaste manualmente en la escena.")]
     [SerializeField] private List<LevelConnectionUI> levelConnections = new List<LevelConnectionUI>();
 
     [Header("Mobile Preview")]
@@ -20,6 +21,7 @@ public class LevelSelectManager : MonoBehaviour
             backgroundController = FindObjectOfType<LevelBackgroundController>();
 
         InitializeNodes();
+        DisableUnassignedConnections();
     }
 
     private void Start()
@@ -47,6 +49,50 @@ public class LevelSelectManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Only Inspector-assigned connections are used. Any LevelConnectionUI
+    /// component in this scene that is not in the serialized list is disabled
+    /// (not destroyed, moved, duplicated, or resized). This prevents old orphan
+    /// objects from rendering stray lines while preserving the hand-authored layout.
+    /// </summary>
+    private void DisableUnassignedConnections()
+    {
+        HashSet<LevelConnectionUI> assigned = new HashSet<LevelConnectionUI>();
+
+        if (levelConnections != null)
+        {
+            foreach (LevelConnectionUI connection in levelConnections)
+            {
+                if (connection != null)
+                    assigned.Add(connection);
+            }
+        }
+
+        LevelConnectionUI[] sceneConnections = FindObjectsOfType<LevelConnectionUI>(true);
+        int disabledCount = 0;
+
+        foreach (LevelConnectionUI connection in sceneConnections)
+        {
+            if (connection == null || connection.gameObject.scene != gameObject.scene)
+                continue;
+
+            if (assigned.Contains(connection))
+                continue;
+
+            if (connection.gameObject.activeSelf)
+            {
+                connection.gameObject.SetActive(false);
+                disabledCount++;
+            }
+        }
+
+        Debug.Log(
+            $"[LevelSelect] Modo conexiones manuales: {assigned.Count} conexión(es) " +
+            $"asignada(s) en Inspector; {disabledCount} objeto(s) no asignado(s) desactivado(s). " +
+            "No se generaron ni reposicionaron líneas."
+        );
+    }
+
     public void RefreshLevelSelector()
     {
         if (ProgressionManager.Instance == null)
@@ -60,6 +106,8 @@ public class LevelSelectManager : MonoBehaviour
             node.SetState(GetStateForLevel(node.Level));
         }
 
+        // Refresh visibility only. The line RectTransforms remain exactly as
+        // positioned, rotated, scaled, and parented in the Inspector/Scene view.
         foreach (LevelConnectionUI connection in levelConnections)
         {
             if (connection != null)
@@ -74,7 +122,9 @@ public class LevelSelectManager : MonoBehaviour
 
         if (ProgressionManager.Instance.CurrentLevel == level &&
             !ProgressionManager.Instance.IsLevelCompleted(level))
+        {
             return LevelNodeState.Current;
+        }
 
         if (ProgressionManager.Instance.IsLevelCompleted(level))
             return LevelNodeState.Completed;
@@ -84,8 +134,6 @@ public class LevelSelectManager : MonoBehaviour
 
     private void PreviewFirstAvailableLevel()
     {
-        if (backgroundController == null)
-            backgroundController = FindObjectOfType<LevelBackgroundController>();
 
         if (backgroundController == null)
             return;
@@ -104,9 +152,6 @@ public class LevelSelectManager : MonoBehaviour
     {
         if (node == null || !node.IsMobileInteractable)
             return;
-
-        if (backgroundController == null)
-            backgroundController = FindObjectOfType<LevelBackgroundController>();
 
         if (backgroundController != null)
             backgroundController.ShowPreview(node.BackgroundSprite);

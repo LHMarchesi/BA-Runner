@@ -661,6 +661,11 @@ public class DialogueManager : MonoBehaviour
                     choicesAreExclusive
                 );
 
+                // Persist the choice flags into the current AutoSave immediately.
+                // Without this, a quit before Continue could reload an older slot
+                // and overwrite the newly selected global flags.
+                SaveCurrentStoryCheckpoint();
+
                 if (capturedChoice.FlagsToSet != null &&
                     capturedChoice.FlagsToSet.Count > 0)
                 {
@@ -777,8 +782,18 @@ public class DialogueManager : MonoBehaviour
         if (ProgressionManager.Instance != null &&
             !string.IsNullOrWhiteSpace(lastDisplayedNodeID))
         {
+            StoryCheckpointStage stage =
+                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro;
+
             ProgressionManager.Instance.SaveStoryCheckpoint(
-                isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
+                stage,
+                lastDisplayedNodeID,
+                0f,
+                true
+            );
+
+            ProgressionManager.Instance.SaveAutoSave(
+                stage,
                 lastDisplayedNodeID,
                 0f,
                 true

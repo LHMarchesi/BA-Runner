@@ -40,6 +40,7 @@ public class ProgressionManager : MonoBehaviour
     private bool storyCheckpointDialogueEnded;
 
     private readonly HashSet<string> _activeFlags = new HashSet<string>();
+    private int _activeFlagsRevision;
     private readonly HashSet<string> _discoveredLevelIDs = new HashSet<string>();
     private readonly HashSet<string> _completedLevelIDs = new HashSet<string>();
 
@@ -50,6 +51,7 @@ public class ProgressionManager : MonoBehaviour
 
     private const string CurrentLevelKey = "CurrentLevel";
     private const string ActiveFlagsKey = "ActiveFlags";
+    private const string ActiveFlagsRevisionKey = "ActiveFlagsRevision";
     private const string DiscoveredLevelsKey = "DiscoveredLevels";
     private const string CompletedLevelsKey = "CompletedLevels";
     private const string BestStarsKey = "BestStars";
@@ -69,42 +71,122 @@ public class ProgressionManager : MonoBehaviour
         Level_Scriptable level,
         float completionTime)
     {
-        if (level == null || completionTime <= 0f)
+        if (level == null ||
+            completionTime <= 0f ||
+            float.IsNaN(completionTime) ||
+            float.IsInfinity(completionTime))
+        {
+            Debug.LogWarning("[Progression] Resultado descartado: nivel o tiempo inválido.");
             return false;
+        }
 
+        // Keep the runtime value for the later narrative AdvanceLevel() call,
+        // but commit the permanent result immediately so a quit/relaunch cannot
+        // lose the stars earned during this gameplay session.
         _pendingCompletionTime = completionTime;
 
-        string key = GetBestTimeKey(level);
-
-        int newTimeMilliseconds =
-            Mathf.RoundToInt(completionTime * 1000f);
-
-        bool hasPreviousTime =
-            PlayerPrefs.HasKey(key);
-
-        bool isNewRecord = true;
-
-        if (hasPreviousTime)
+        string levelID = level.LevelID;
+        if (string.IsNullOrWhiteSpace(levelID))
         {
-            int previousTimeMilliseconds =
-                PlayerPrefs.GetInt(key);
-
-            isNewRecord =
-                newTimeMilliseconds <
-                previousTimeMilliseconds;
+            Debug.LogError("[Progression] No se puede guardar un resultado sin LevelID.");
+            return false;
         }
+
+        string key = GetBestTimeKey(level);
+        int newTimeMilliseconds = Mathf.Max(1, Mathf.RoundToInt(completionTime * 1000f));
+        bool hasPreviousTime = PlayerPrefs.HasKey(key);
+        int previousTimeMilliseconds = hasPreviousTime
+            ? PlayerPrefs.GetInt(key, 0)
+            : 0;
+        hasPreviousTime = hasPreviousTime && previousTimeMilliseconds > 0;
+
+        bool isNewRecord =
+            !hasPreviousTime ||
+            newTimeMilliseconds < previousTimeMilliseconds;
+
+        int bestTimeMilliseconds = hasPreviousTime
+            ? Mathf.Min(previousTimeMilliseconds, newTimeMilliseconds)
+            : newTimeMilliseconds;
 
         if (isNewRecord)
-        {
-            PlayerPrefs.SetInt(
-                key,
-                newTimeMilliseconds
-            );
+            PlayerPrefs.SetInt(key, newTimeMilliseconds);
 
-            PlayerPrefs.Save();
+        float bestTime = bestTimeMilliseconds / 1000f;
+
+        // Reconcile with the serialized dictionary too. The per-level PlayerPrefs
+        // key is retained for backwards compatibility with existing saves.
+        if (_bestTimeByLevelID.TryGetValue(levelID, out float savedDictionaryTime) &&
+            savedDictionaryTime > 0f &&
+            !float.IsNaN(savedDictionaryTime) &&
+            !float.IsInfinity(savedDictionaryTime))
+        {
+            bestTime = Mathf.Min(bestTime, savedDictionaryTime);
         }
 
+        _bestTimeByLevelID[levelID] = bestTime;
+        _completedLevelIDs.Add(levelID);
+        _discoveredLevelIDs.Add(levelID);
+
+        // The level selector reads best stars from this dictionary. Previously
+        // it was only populated later by AdvanceLevel(), which could happen
+        // after the player had already closed the game.
+        int starsFromBestTime = level.GetStarsForTime(bestTime);
+        if (!_bestStarsByLevelID.TryGetValue(levelID, out int previousStars) ||
+            starsFromBestTime > previousStars)
+        {
+            _bestStarsByLevelID[levelID] = starsFromBestTime;
+        }
+
+        // In a linear level chain, make the next level selectable immediately.
+        // If the level has conditional variants, defer that choice to the
+        // established dialogue/AdvanceLevel flow so we do not bypass story flags.
+        DiscoverNextLevelIfUnambiguous(level);
+
+        // Persist progression in one save operation. The currency manager has
+        // its own idempotent claim record and continues to handle its wallet.
+        SaveProgress();
+
+        Debug.Log(
+            $"[Progression] Resultado guardado: {level.name} | " +
+            $"Mejor tiempo: {bestTime:F2}s | " +
+            $"Mejores estrellas: {_bestStarsByLevelID[levelID]} | " +
+            $"Nuevo récord: {isNewRecord}"
+        );
+
         return isNewRecord;
+    }
+
+    /// <summary>
+    /// Discovers the next level only when the route is unambiguous before the
+    /// outro dialogue. Conditional variants remain controlled by story choices.
+    /// </summary>
+    private void DiscoverNextLevelIfUnambiguous(Level_Scriptable completedLevel)
+    {
+        if (completedLevel == null)
+            return;
+
+        bool hasConditionalVariants = false;
+
+        if (completedLevel.Variants != null)
+        {
+            foreach (LevelVariant variant in completedLevel.Variants)
+            {
+                if (variant == null || variant.NextLevel == null ||
+                    variant.RequiredFlags == null || variant.RequiredFlags.Count == 0)
+                    continue;
+
+                hasConditionalVariants = true;
+
+                if (AllFlagsActive(variant.RequiredFlags))
+                {
+                    _discoveredLevelIDs.Add(variant.NextLevel.LevelID);
+                    return;
+                }
+            }
+        }
+
+        if (!hasConditionalVariants && completedLevel.DefaultNextLevel != null)
+            _discoveredLevelIDs.Add(completedLevel.DefaultNextLevel.LevelID);
     }
 
     public bool TryGetBestLevelTime(
@@ -170,12 +252,27 @@ public class ProgressionManager : MonoBehaviour
 
     // ── Flags ────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Increments the revision whenever the persistent narrative flag set changes.
+    /// Narrative slots store this revision so an older slot cannot overwrite newer
+    /// global choices during startup recovery.
+    /// </summary>
+    private void MarkActiveFlagsChanged()
+    {
+        if (_activeFlagsRevision == int.MaxValue)
+            _activeFlagsRevision = 1;
+        else
+            _activeFlagsRevision = Mathf.Max(0, _activeFlagsRevision) + 1;
+    }
+
     public void SetFlag(string flag)
     {
         if (string.IsNullOrEmpty(flag))
             return;
 
-        _activeFlags.Add(flag);
+        if (_activeFlags.Add(flag))
+            MarkActiveFlagsChanged();
+
         SaveProgress();
     }
 
@@ -184,7 +281,9 @@ public class ProgressionManager : MonoBehaviour
         if (string.IsNullOrEmpty(flag))
             return;
 
-        _activeFlags.Remove(flag);
+        if (_activeFlags.Remove(flag))
+            MarkActiveFlagsChanged();
+
         SaveProgress();
     }
 
@@ -198,7 +297,12 @@ public class ProgressionManager : MonoBehaviour
 
     public void ClearAllFlags()
     {
-        _activeFlags.Clear();
+        if (_activeFlags.Count > 0)
+        {
+            _activeFlags.Clear();
+            MarkActiveFlagsChanged();
+        }
+
         SaveProgress();
     }
 
@@ -210,6 +314,8 @@ public class ProgressionManager : MonoBehaviour
     {
         if (selectedChoice == null)
             return;
+
+        HashSet<string> flagsBeforeChoice = new HashSet<string>(_activeFlags);
 
         /*
          * Primero eliminamos las flags que pertenecen a las demás
@@ -276,6 +382,9 @@ public class ProgressionManager : MonoBehaviour
                 Debug.Log($"[Flags] Activada: {flag}");
             }
         }
+
+        if (!flagsBeforeChoice.SetEquals(_activeFlags))
+            MarkActiveFlagsChanged();
 
         DiscoverSelectedVariant();
         SaveProgress();
@@ -471,7 +580,11 @@ public class ProgressionManager : MonoBehaviour
     /// </summary>
     public void StartNewStory()
     {
-        _activeFlags.Clear();
+        if (_activeFlags.Count > 0)
+        {
+            _activeFlags.Clear();
+            MarkActiveFlagsChanged();
+        }
         _pendingCompletionTime = -1f;
         CurrentLevel = startingLevel;
         ClearStoryCheckpoint(false);
@@ -484,7 +597,11 @@ public class ProgressionManager : MonoBehaviour
 
     public void ResetProgress()
     {
-        _activeFlags.Clear();
+        if (_activeFlags.Count > 0)
+        {
+            _activeFlags.Clear();
+            MarkActiveFlagsChanged();
+        }
         _discoveredLevelIDs.Clear();
         _completedLevelIDs.Clear();
         _bestStarsByLevelID.Clear();
@@ -504,6 +621,8 @@ public class ProgressionManager : MonoBehaviour
         PlayerPrefs.DeleteKey(CompletedLevelsKey);
         PlayerPrefs.DeleteKey(BestStarsKey);
         PlayerPrefs.DeleteKey(BestTimesKey);
+        DeletePerLevelBestTimeKeys();
+        _pendingCompletionTime = -1f;
 
         SaveProgress();
     }
@@ -770,6 +889,7 @@ public class ProgressionManager : MonoBehaviour
         PlayerPrefs.SetFloat(prefix + "Delay", Mathf.Max(0f, remainingDelay));
         PlayerPrefs.SetInt(prefix + "Ended", dialogueEnded ? 1 : 0);
         PlayerPrefs.SetString(prefix + "Flags", SerializeHashSet(_activeFlags));
+        PlayerPrefs.SetInt(prefix + "FlagsRevision", _activeFlagsRevision);
         PlayerPrefs.SetString(prefix + "Timestamp", System.DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         PlayerPrefs.Save();
     }
@@ -793,8 +913,52 @@ public class ProgressionManager : MonoBehaviour
         }
 
         CurrentLevel = savedLevel;
-        _activeFlags.Clear();
-        DeserializeHashSet(PlayerPrefs.GetString(prefix + "Flags", string.Empty), _activeFlags);
+
+        string slotFlags = PlayerPrefs.GetString(prefix + "Flags", string.Empty);
+        int slotFlagsRevision = PlayerPrefs.GetInt(prefix + "FlagsRevision", -1);
+        bool hasGlobalFlagsRevision = PlayerPrefs.HasKey(ActiveFlagsRevisionKey);
+        bool hasLegacyGlobalFlags = PlayerPrefs.HasKey(ActiveFlagsKey);
+
+        if (hasGlobalFlagsRevision)
+        {
+            // The slot is authoritative only when it contains a newer flag set.
+            // Equal or older revisions keep the global flags already loaded.
+            if (slotFlagsRevision > _activeFlagsRevision)
+            {
+                _activeFlags.Clear();
+                DeserializeHashSet(slotFlags, _activeFlags);
+                _activeFlagsRevision = slotFlagsRevision;
+
+                Debug.Log(
+                    $"[Progression] Flags restauradas desde {prefix} " +
+                    $"(revisión {slotFlagsRevision})."
+                );
+            }
+            else
+            {
+                Debug.Log(
+                    $"[Progression] Flags globales conservadas " +
+                    $"(revisión {_activeFlagsRevision}); snapshot {prefix} " +
+                    $"(revisión {slotFlagsRevision}) no es más reciente."
+                );
+            }
+        }
+        else if (!hasLegacyGlobalFlags)
+        {
+            // Very old saves may contain only the slot snapshot and no global key.
+            _activeFlags.Clear();
+            DeserializeHashSet(slotFlags, _activeFlags);
+            _activeFlagsRevision = Mathf.Max(0, slotFlagsRevision);
+        }
+        else
+        {
+            // Legacy compatibility: ActiveFlags was saved by ApplyChoice before
+            // this revision system existed. Prefer it over a possibly stale slot.
+            Debug.Log(
+                "[Progression] Save narrativo antiguo detectado. " +
+                "Se preservan las flags globales para evitar sobrescrituras."
+            );
+        }
 
         storyCheckpointStage = (StoryCheckpointStage)PlayerPrefs.GetInt(prefix + "Stage", 0);
         storyCheckpointLevelID = savedLevel.LevelID;
@@ -817,7 +981,7 @@ public class ProgressionManager : MonoBehaviour
     {
         foreach (string prefix in new[] { AutoSavePrefix, QuickSavePrefix })
         {
-            foreach (string suffix in new[] { "Exists", "Stage", "Level", "Node", "Delay", "Ended", "Flags", "Timestamp" })
+            foreach (string suffix in new[] { "Exists", "Stage", "Level", "Node", "Delay", "Ended", "Flags", "FlagsRevision", "Timestamp" })
                 PlayerPrefs.DeleteKey(prefix + suffix);
         }
         PlayerPrefs.Save();
@@ -931,6 +1095,7 @@ public class ProgressionManager : MonoBehaviour
             PlayerPrefs.SetString(CurrentLevelKey, CurrentLevel.LevelID);
 
         PlayerPrefs.SetString(ActiveFlagsKey, SerializeHashSet(_activeFlags));
+        PlayerPrefs.SetInt(ActiveFlagsRevisionKey, _activeFlagsRevision);
         PlayerPrefs.SetString(DiscoveredLevelsKey, SerializeHashSet(_discoveredLevelIDs));
         PlayerPrefs.SetString(CompletedLevelsKey, SerializeHashSet(_completedLevelIDs));
         PlayerPrefs.SetString(BestStarsKey, SerializeIntDictionary(_bestStarsByLevelID));
@@ -948,6 +1113,7 @@ public class ProgressionManager : MonoBehaviour
         _bestTimeByLevelID.Clear();
 
         DeserializeHashSet(PlayerPrefs.GetString(ActiveFlagsKey, ""), _activeFlags);
+        _activeFlagsRevision = Mathf.Max(0, PlayerPrefs.GetInt(ActiveFlagsRevisionKey, 0));
         DeserializeHashSet(PlayerPrefs.GetString(DiscoveredLevelsKey, ""), _discoveredLevelIDs);
         DeserializeHashSet(PlayerPrefs.GetString(CompletedLevelsKey, ""), _completedLevelIDs);
         DeserializeIntDictionary(PlayerPrefs.GetString(BestStarsKey, ""), _bestStarsByLevelID);
@@ -970,7 +1136,137 @@ public class ProgressionManager : MonoBehaviour
         if (CurrentLevel != null)
             _discoveredLevelIDs.Add(CurrentLevel.LevelID);
 
+        // Recover results written by the previous implementation, which saved
+        // only the per-level BestTimes<LevelID> key before AdvanceLevel().
+        ReconcileSavedLevelResults();
+
+        // Run migration only after reconciliation so legacy per-level time saves
+        // are converted into their corresponding best-star records first.
+        StarCurrencyManager.MigrateLegacyBestStars(_bestStarsByLevelID);
+
         SaveProgress();
+    }
+
+    /// <summary>
+    /// Rebuilds progression from already-saved per-level best-time keys. This
+    /// repairs saves created by versions that persisted the record time but did
+    /// not commit stars/completion until the outro cinematic was advanced.
+    /// </summary>
+    private void ReconcileSavedLevelResults()
+    {
+        if (startingLevel == null)
+            return;
+
+        HashSet<string> visited = new HashSet<string>();
+        Queue<Level_Scriptable> queue = new Queue<Level_Scriptable>();
+        queue.Enqueue(startingLevel);
+
+        int recoveredCount = 0;
+
+        while (queue.Count > 0)
+        {
+            Level_Scriptable level = queue.Dequeue();
+            if (level == null || string.IsNullOrWhiteSpace(level.LevelID) ||
+                !visited.Add(level.LevelID))
+                continue;
+
+            string levelID = level.LevelID;
+            float bestTime = Mathf.Infinity;
+
+            string perLevelTimeKey = GetBestTimeKey(level);
+            if (PlayerPrefs.HasKey(perLevelTimeKey))
+            {
+                int milliseconds = PlayerPrefs.GetInt(perLevelTimeKey, 0);
+                if (milliseconds > 0)
+                    bestTime = milliseconds / 1000f;
+            }
+
+            if (_bestTimeByLevelID.TryGetValue(levelID, out float dictionaryTime) &&
+                dictionaryTime > 0f &&
+                !float.IsNaN(dictionaryTime) &&
+                !float.IsInfinity(dictionaryTime))
+            {
+                bestTime = Mathf.Min(bestTime, dictionaryTime);
+            }
+
+            bool hasBestStars =
+                _bestStarsByLevelID.TryGetValue(levelID, out int savedStars) &&
+                savedStars > 0;
+
+            bool hasCompletionRecord =
+                _completedLevelIDs.Contains(levelID) ||
+                hasBestStars ||
+                !float.IsInfinity(bestTime);
+
+            if (hasCompletionRecord)
+            {
+                _discoveredLevelIDs.Add(levelID);
+                _completedLevelIDs.Add(levelID);
+
+                if (!float.IsInfinity(bestTime))
+                {
+                    _bestTimeByLevelID[levelID] = bestTime;
+                    int starsFromTime = level.GetStarsForTime(bestTime);
+                    if (!hasBestStars || starsFromTime > savedStars)
+                        _bestStarsByLevelID[levelID] = starsFromTime;
+                }
+
+                DiscoverNextLevelIfUnambiguous(level);
+                recoveredCount++;
+            }
+
+            if (level.Variants != null)
+            {
+                foreach (LevelVariant variant in level.Variants)
+                    if (variant != null && variant.NextLevel != null)
+                        queue.Enqueue(variant.NextLevel);
+            }
+
+            if (level.DefaultNextLevel != null)
+                queue.Enqueue(level.DefaultNextLevel);
+        }
+
+        if (recoveredCount > 0)
+        {
+            Debug.Log(
+                $"[Progression] Recuperados {recoveredCount} resultado(s) de nivel " +
+                "desde los guardados de mejor tiempo anteriores."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Clears the legacy standalone BestTimes<LevelID> preferences on a full
+    /// progression reset. These keys are separate from the BestTimes dictionary.
+    /// </summary>
+    private void DeletePerLevelBestTimeKeys()
+    {
+        if (startingLevel == null)
+            return;
+
+        HashSet<string> visited = new HashSet<string>();
+        Queue<Level_Scriptable> queue = new Queue<Level_Scriptable>();
+        queue.Enqueue(startingLevel);
+
+        while (queue.Count > 0)
+        {
+            Level_Scriptable level = queue.Dequeue();
+            if (level == null || string.IsNullOrWhiteSpace(level.LevelID) ||
+                !visited.Add(level.LevelID))
+                continue;
+
+            PlayerPrefs.DeleteKey(GetBestTimeKey(level));
+
+            if (level.Variants != null)
+            {
+                foreach (LevelVariant variant in level.Variants)
+                    if (variant != null && variant.NextLevel != null)
+                        queue.Enqueue(variant.NextLevel);
+            }
+
+            if (level.DefaultNextLevel != null)
+                queue.Enqueue(level.DefaultNextLevel);
+        }
     }
 
     private string SerializeHashSet(HashSet<string> set)
