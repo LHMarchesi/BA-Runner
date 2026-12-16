@@ -30,6 +30,17 @@ public class Gameplay_UIHandler : MonoBehaviour
     [SerializeField] AudioClip countdownBeep;
     [SerializeField] private AudioClip starCollectSFX;
     [SerializeField] private AudioClip lvlCompleted;
+
+    [Header("Star Reward Sequence")]
+    [Tooltip("HUD que muestra el saldo compartido. Si queda vacío, se busca automáticamente en la escena.")]
+    [SerializeField] private StarCurrencyHUD currencyHUD;
+    [SerializeField, Min(0.05f)] private float newStarRevealDuration = 0.38f;
+    [SerializeField, Min(0f)] private float delayBetweenNewStars = 0.48f;
+    [SerializeField, Min(0.05f)] private float finalStarCelebrationDuration = 0.34f;
+    [Header("New Score Feedback")]
+    [Tooltip("Punch scale applied to the NEW SCORE label after setting a new personal best.")]
+    [SerializeField, Min(0f)] private float newScorePulseStrength = 0.18f;
+    [SerializeField, Min(0.05f)] private float newScorePulseDuration = 0.55f;
     EventBinding<OnLevelCompletedEvent> levelResultBinding;
     EventBinding<OnPlayerDeathEvent> playerDeathBinding;
     private EventBinding<OnRoadEnvironmentChanged> envBinding;
@@ -42,6 +53,22 @@ public class Gameplay_UIHandler : MonoBehaviour
     private void Awake()
     {
         ResolveMobileControlsRoot();
+        ResolveCurrencyHUD();
+    }
+
+    private void ResolveCurrencyHUD()
+    {
+        if (currencyHUD != null)
+            return;
+
+        currencyHUD = FindObjectOfType<StarCurrencyHUD>(true);
+        if (currencyHUD == null)
+        {
+            Debug.LogWarning(
+                "[Gameplay UI] No se encontró StarCurrencyHUD. Las estrellas se animarán, " +
+                "pero el contador no podrá sincronizarse visualmente. Asigná el HUD en el Inspector.",
+                this);
+        }
     }
 
     private void ResolveMobileControlsRoot()
@@ -275,14 +302,22 @@ public class Gameplay_UIHandler : MonoBehaviour
             button.interactable = interactable;
     }
 
-    private IEnumerator WinSequence(int starsEarned, float completionTimeValue)
+    private IEnumerator WinSequence(
+        int starsEarned,
+        float completionTimeValue,
+        bool isNewRecord,
+        bool hasRewardReceipt,
+        StarLevelRewardReceipt rewardReceipt)
     {
         if (stars != null)
         {
             foreach (Image star in stars)
             {
-                if (star != null)
-                    star.gameObject.SetActive(false);
+                if (star == null) continue;
+                star.transform.DOKill();
+                star.gameObject.SetActive(false);
+                star.transform.localScale = Vector3.one;
+                star.color = Color.white;
             }
         }
 
@@ -307,43 +342,118 @@ public class Gameplay_UIHandler : MonoBehaviour
                 .WaitForCompletion();
         }
 
-        yield return new WaitForSecondsRealtime(0.5f);
+        yield return new WaitForSecondsRealtime(0.35f);
 
-        int starCount = stars != null
+        int runStarCount = stars != null
             ? Mathf.Clamp(starsEarned, 0, stars.Length)
             : 0;
+        int previouslyOwnedStars = hasRewardReceipt
+            ? Mathf.Clamp(rewardReceipt.PreviouslyClaimedStars, 0, stars != null ? stars.Length : 0)
+            : 0;
 
-        for (int i = 0; i < starCount; i++)
+        // Show the best known star total and replay the complete pickup sequence,
+        // even for stars already owned from a previous run.
+        int starCountToDisplay = Mathf.Max(runStarCount, previouslyOwnedStars);
+        if (stars != null)
+            starCountToDisplay = Mathf.Clamp(starCountToDisplay, 0, stars.Length);
+
+        int newStarCount = Mathf.Max(0, runStarCount - previouslyOwnedStars);
+        int rewardedCoins = hasRewardReceipt
+            ? Mathf.Clamp(rewardReceipt.AwardedCoins, 0, newStarCount)
+            : 0;
+
+        if (currencyHUD == null)
+            ResolveCurrencyHUD();
+
+        // Always play the complete star pickup sequence up to the best star total
+        // shown for this level. Previously owned stars replay visually, but only
+        // star indices above the previous record can animate a +1 coin reward.
+        int coinsPresented = 0;
+        for (int starIndex = 0; starIndex < starCountToDisplay; starIndex++)
         {
-            Image star = stars[i];
+            if (stars == null || starIndex < 0 || starIndex >= stars.Length)
+                continue;
+
+            Image star = stars[starIndex];
             if (star == null)
                 continue;
 
             star.gameObject.SetActive(true);
-            star.transform.localScale = Vector3.zero;
             star.color = new Color(1f, 1f, 1f, 0f);
+            star.transform.localScale = Vector3.zero;
+
+            Sequence reveal = DOTween.Sequence().SetUpdate(true);
+            reveal.Append(star.DOFade(1f, 0.08f).SetUpdate(true));
+            reveal.Join(
+                star.transform.DOScale(1.48f, newStarRevealDuration * 0.72f)
+                    .SetEase(Ease.OutBack)
+                    .SetUpdate(true));
+
+            // Currency is granted only for stars newly added to this level's record.
+            // The wallet was already persisted; this only presents the receipt.
+            bool isNewlyEarnedStar =
+                starIndex >= previouslyOwnedStars &&
+                starIndex < runStarCount;
+
+            if (isNewlyEarnedStar &&
+                currencyHUD != null &&
+                coinsPresented < rewardedCoins)
+            {
+                int targetBalance = rewardReceipt.BalanceBefore + coinsPresented + 1;
+                reveal.Join(currencyHUD.CreateRewardStepTween(
+                    targetBalance,
+                    newStarRevealDuration * 0.82f));
+                coinsPresented++;
+            }
+
+            // Every star gets the pickup impact, including stars already owned.
+            if (AudioManager.Instance != null && starCollectSFX != null)
+            {
+                reveal.InsertCallback(
+                    newStarRevealDuration * 0.58f,
+                    () =>
+                    {
+                        if (AudioManager.Instance != null && starCollectSFX != null)
+                            AudioManager.Instance.PlaySFX(starCollectSFX);
+                    });
+            }
+
+            reveal.Append(
+                star.transform.DOScale(1f, 0.12f)
+                    .SetEase(Ease.OutBounce)
+                    .SetUpdate(true));
+
+            yield return reveal.WaitForCompletion();
+
+            if (starIndex < starCountToDisplay - 1 && delayBetweenNewStars > 0f)
+                yield return new WaitForSecondsRealtime(delayBetweenNewStars);
         }
 
-        for (int i = 0; i < starCount; i++)
+        // Final short celebration after the full star pickup sequence.
+        if (starCountToDisplay > 0 && stars != null)
         {
-            Image star = stars[i];
-            if (star == null)
-                continue;
+            Sequence finale = DOTween.Sequence().SetUpdate(true);
+            for (int i = 0; i < starCountToDisplay; i++)
+            {
+                Image star = stars[i];
+                if (star == null || !star.gameObject.activeSelf) continue;
 
-            Sequence sequence = DOTween.Sequence().SetUpdate(true);
-            sequence.Join(star.DOFade(1f, 0.5f));
-            sequence.Append(star.transform.DOScale(1.3f, 0.2f).SetEase(Ease.OutBack));
-            sequence.Append(star.transform.DOScale(1.4f, 0.1f));
-            sequence.Join(
-                star.transform.DOScaleY(0.8f, 0.1f)
-                    .SetLoops(2, LoopType.Yoyo));
+                finale.Join(
+                    star.transform.DOPunchScale(
+                        Vector3.one * 0.12f,
+                        finalStarCelebrationDuration,
+                        7,
+                        0.8f).SetUpdate(true));
+            }
+            yield return finale.WaitForCompletion();
+        }
 
-            yield return sequence.WaitForCompletion();
-
-            if (AudioManager.Instance != null && starCollectSFX != null)
-                AudioManager.Instance.PlaySFX(starCollectSFX);
-
-            yield return new WaitForSecondsRealtime(0.5f);
+        if (currencyHUD != null)
+        {
+            if (hasRewardReceipt)
+                currencyHUD.EndRewardPresentation();
+            else
+                currencyHUD.Refresh();
         }
 
         if (AudioManager.Instance != null && lvlCompleted != null)
@@ -352,9 +462,35 @@ public class Gameplay_UIHandler : MonoBehaviour
         if (completionTime != null)
         {
             completionTime.gameObject.SetActive(true);
-            TimeSpan time = TimeSpan.FromSeconds(completionTimeValue);
-            completionTime.text =
-                $"{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds / 10:00}";
+            completionTime.transform.DOKill();
+            completionTime.transform.localScale = Vector3.one;
+
+            TimeSpan time = TimeSpan.FromSeconds(Math.Max(0d, completionTimeValue));
+            if (isNewRecord)
+            {
+                // The requested NEW SCORE display uses mm:ss. Total minutes are
+                // calculated explicitly so the display also works past 59 minutes.
+                long totalSeconds = Math.Max(0L, (long)Math.Floor(completionTimeValue));
+                long totalMinutes = totalSeconds / 60L;
+                long seconds = totalSeconds % 60L;
+                completionTime.text = $"NEW SCORE: {totalMinutes:00}:{seconds:00}";
+
+                if (newScorePulseStrength > 0f)
+                {
+                    yield return completionTime.transform.DOPunchScale(
+                            Vector3.one * newScorePulseStrength,
+                            newScorePulseDuration,
+                            8,
+                            0.78f)
+                        .SetUpdate(true)
+                        .WaitForCompletion();
+                }
+            }
+            else
+            {
+                completionTime.text =
+                    $"{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds / 10:00}";
+            }
         }
 
         yield return new WaitForSecondsRealtime(0.2f);
@@ -388,7 +524,31 @@ public class Gameplay_UIHandler : MonoBehaviour
         hasRunEnded = true;
         SetMobileGameplayControlsActive(false);
         FreezeGameplayWorld();
-        StartCoroutine(WinSequence(e.stars, e.completionTime));
+
+        bool hasRewardReceipt = false;
+        StarLevelRewardReceipt rewardReceipt = new StarLevelRewardReceipt();
+
+        if (StarCurrencyManager.Instance != null &&
+            ProgressionManager.Instance != null &&
+            ProgressionManager.Instance.CurrentLevel != null)
+        {
+            hasRewardReceipt = StarCurrencyManager.Instance.TryGetLastLevelReward(
+                ProgressionManager.Instance.CurrentLevel.LevelID,
+                out rewardReceipt);
+        }
+
+        // BalanceChanged may already have displayed the final saved balance.
+        // Rewind the visual counter immediately, before the first rendered frame,
+        // so its step-by-step increase starts in sync with the star reveals.
+        if (hasRewardReceipt && currencyHUD != null)
+            currencyHUD.BeginRewardPresentation(rewardReceipt.BalanceBefore);
+
+        StartCoroutine(WinSequence(
+            e.stars,
+            e.completionTime,
+            e.isNewRecord,
+            hasRewardReceipt,
+            rewardReceipt));
     }
 
     void OnPlayerDeath(OnPlayerDeathEvent e)
@@ -401,6 +561,9 @@ public class Gameplay_UIHandler : MonoBehaviour
     }
     private void OnDisable()
     {
+        if (currencyHUD != null)
+            currencyHUD.EndRewardPresentation();
+
         if (loseSequenceCoroutine != null)
         {
             StopCoroutine(loseSequenceCoroutine);

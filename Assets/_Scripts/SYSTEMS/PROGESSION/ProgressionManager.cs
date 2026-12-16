@@ -459,6 +459,114 @@ public class ProgressionManager : MonoBehaviour
         _discoveredLevelIDs.Add(startingLevel.LevelID);
     }
 
+    // ── Developer tools ──────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Unlocks every level reachable from the configured starting level.
+    /// It does not mark levels as completed and does not grant currency.
+    /// </summary>
+    public int DeveloperUnlockAllLevels()
+    {
+        List<Level_Scriptable> levels = CollectReachableLevelsForDeveloper();
+        if (levels.Count == 0)
+        {
+            Debug.LogWarning("[DeveloperConsole] No se encontraron niveles desde startingLevel.", this);
+            return 0;
+        }
+
+        int newlyUnlocked = 0;
+        foreach (Level_Scriptable level in levels)
+        {
+            if (level != null && _discoveredLevelIDs.Add(level.LevelID))
+                newlyUnlocked++;
+        }
+
+        SaveProgress();
+        Debug.Log($"[DeveloperConsole] Desbloqueados {levels.Count} niveles ({newlyUnlocked} nuevos).", this);
+        return levels.Count;
+    }
+
+    /// <summary>
+    /// Sets every reachable level to five best stars and completed. Missing
+    /// star currency is awarded through the normal idempotent wallet API.
+    /// Existing claimed stars are not paid again.
+    /// </summary>
+    public int DeveloperMaxStarsAllLevels()
+    {
+        List<Level_Scriptable> levels = CollectReachableLevelsForDeveloper();
+        if (levels.Count == 0)
+        {
+            Debug.LogWarning("[DeveloperConsole] No se encontraron niveles desde startingLevel.", this);
+            return 0;
+        }
+
+        StarCurrencyManager currency = StarCurrencyManager.Instance;
+        int newlyCompleted = 0;
+
+        foreach (Level_Scriptable level in levels)
+        {
+            if (level == null || string.IsNullOrWhiteSpace(level.LevelID))
+                continue;
+
+            if (_completedLevelIDs.Add(level.LevelID))
+                newlyCompleted++;
+
+            _discoveredLevelIDs.Add(level.LevelID);
+            _bestStarsByLevelID[level.LevelID] = 5;
+
+            if (currency != null)
+                currency.TryClaimLevelStars(level.LevelID, 5);
+        }
+
+        SaveProgress();
+
+        Debug.Log(
+            $"[DeveloperConsole] {levels.Count} niveles establecidos en 5 estrellas. " +
+            $"Nuevos completados: {newlyCompleted}.",
+            this
+        );
+
+        return levels.Count;
+    }
+
+    private List<Level_Scriptable> CollectReachableLevelsForDeveloper()
+    {
+        List<Level_Scriptable> result = new List<Level_Scriptable>();
+        Level_Scriptable root = startingLevel != null ? startingLevel : CurrentLevel;
+        if (root == null)
+            return result;
+
+        HashSet<string> visited = new HashSet<string>();
+        Queue<Level_Scriptable> queue = new Queue<Level_Scriptable>();
+        queue.Enqueue(root);
+
+        while (queue.Count > 0)
+        {
+            Level_Scriptable level = queue.Dequeue();
+            if (level == null || string.IsNullOrWhiteSpace(level.LevelID))
+                continue;
+
+            if (!visited.Add(level.LevelID))
+                continue;
+
+            result.Add(level);
+
+            if (level.Variants != null)
+            {
+                foreach (LevelVariant variant in level.Variants)
+                {
+                    if (variant != null && variant.NextLevel != null)
+                        queue.Enqueue(variant.NextLevel);
+                }
+            }
+
+            if (level.DefaultNextLevel != null)
+                queue.Enqueue(level.DefaultNextLevel);
+        }
+
+        return result;
+    }
+
     // ── Completado y estrellas ───────────────────────────────────────────────
 
     public bool IsLevelCompleted(Level_Scriptable level)

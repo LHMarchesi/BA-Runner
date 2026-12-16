@@ -4,6 +4,8 @@ public struct OnLevelCompletedEvent : IEvent
 {
     public int stars;
     public float completionTime;
+    // True when this run improved the saved best completion time.
+    public bool isNewRecord;
 }
 
 public struct OnPlayerDeathEvent : IEvent

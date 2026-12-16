@@ -3,6 +3,38 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
+/// Describes the currency claim created for one completed Story Mode level.
+/// The wallet is persisted immediately; UI may present the receipt gradually.
+/// </summary>
+public struct StarLevelRewardReceipt
+{
+    public string LevelId { get; private set; }
+    public int PreviouslyClaimedStars { get; private set; }
+    public int CurrentEarnedStars { get; private set; }
+    public int AwardedCoins { get; private set; }
+    public int BalanceBefore { get; private set; }
+    public int BalanceAfter { get; private set; }
+
+    public StarLevelRewardReceipt(
+        string levelId,
+        int previouslyClaimedStars,
+        int currentEarnedStars,
+        int awardedCoins,
+        int balanceBefore,
+        int balanceAfter)
+    {
+        LevelId = levelId;
+        PreviouslyClaimedStars = previouslyClaimedStars;
+        CurrentEarnedStars = currentEarnedStars;
+        AwardedCoins = awardedCoins;
+        BalanceBefore = balanceBefore;
+        BalanceAfter = balanceAfter;
+    }
+
+    public int NewlyEarnedStars => Mathf.Max(0, CurrentEarnedStars - PreviouslyClaimedStars);
+}
+
+/// <summary>
 /// Offline star currency wallet. All balance changes go through this class.
 /// One coin is awarded for each newly earned star (including star improvements).
 /// </summary>
@@ -22,10 +54,22 @@ public sealed class StarCurrencyManager : MonoBehaviour
     private const int MaxBalance = 2000000000;
     private const int MaxTransactions = 100;
     private EventBinding<OnLevelCompletedEvent> levelCompletedBinding;
+    private StarLevelRewardReceipt lastLevelReward;
+    private bool hasLastLevelReward;
+
+    /// <summary>The most recently processed Story Mode level reward, if any.</summary>
+    public bool TryGetLastLevelReward(string levelId, out StarLevelRewardReceipt receipt)
+    {
+        receipt = lastLevelReward;
+        return hasLastLevelReward &&
+               !string.IsNullOrWhiteSpace(levelId) &&
+               string.Equals(lastLevelReward.LevelId, levelId, StringComparison.Ordinal);
+    }
 
     [Serializable] private sealed class IntEntry { public string id; public int value; }
     [Serializable] private sealed class IntEntryList { public List<IntEntry> entries = new List<IntEntry>(); }
-    [Serializable] private sealed class Transaction
+    [Serializable]
+    private sealed class Transaction
     {
         public string source;
         public int delta;
@@ -103,11 +147,14 @@ public sealed class StarCurrencyManager : MonoBehaviour
 
     private void OnLevelCompleted(OnLevelCompletedEvent result)
     {
+        hasLastLevelReward = false;
+
         if (ProgressionManager.Instance == null || ProgressionManager.Instance.CurrentLevel == null)
         {
             Debug.LogWarning("[Currency] No se pudo identificar el nivel completado; no se acreditaron monedas.");
             return;
         }
+
         string levelId = ProgressionManager.Instance.CurrentLevel.LevelID;
         TryClaimLevelStars(levelId, result.stars);
     }
@@ -115,29 +162,53 @@ public sealed class StarCurrencyManager : MonoBehaviour
     /// <summary>Credits only the increase over the highest star count already claimed for this level.</summary>
     public bool TryClaimLevelStars(string levelId, int earnedStars)
     {
+        hasLastLevelReward = false;
+
         if (string.IsNullOrWhiteSpace(levelId) || earnedStars < 1 || earnedStars > 5)
             return false;
 
         var claimed = LoadIntDictionary(ClaimedStarsKey);
-        int previouslyClaimed = claimed.TryGetValue(levelId, out int previous) ? Mathf.Clamp(previous, 0, 5) : 0;
-        int reward = earnedStars - previouslyClaimed;
-        if (reward <= 0) return false;
-
+        int previouslyClaimed = claimed.TryGetValue(levelId, out int previous)
+            ? Mathf.Clamp(previous, 0, 5)
+            : 0;
+        int reward = Mathf.Max(0, earnedStars - previouslyClaimed);
         int balance = Balance;
-        if (balance > MaxBalance - reward)
+
+        if (reward <= 0)
         {
-            Debug.LogWarning("[Currency] Saldo máximo alcanzado; recompensa omitida.");
+            // A receipt is still created so the victory UI knows these stars
+            // were already owned and must not replay their reward animation.
+            lastLevelReward = new StarLevelRewardReceipt(
+                levelId, previouslyClaimed, earnedStars, 0, balance, balance);
+            hasLastLevelReward = true;
             return false;
         }
 
-        // Persist claim and wallet together before notifying listeners.
-        claimed[levelId] = earnedStars;
+        if (balance > MaxBalance - reward)
+        {
+            Debug.LogWarning("[Currency] Saldo máximo alcanzado; recompensa omitida.");
+            lastLevelReward = new StarLevelRewardReceipt(
+                levelId, previouslyClaimed, earnedStars, 0, balance, balance);
+            hasLastLevelReward = true;
+            return false;
+        }
+
+        int newBalance = balance + reward;
+
+        // Persist the final claim and wallet atomically before the visual sequence.
+        // If the app closes during the animation, the reward cannot be claimed twice.
+        claimed[levelId] = Mathf.Max(previouslyClaimed, earnedStars);
         SaveIntDictionary(ClaimedStarsKey, claimed);
-        PlayerPrefs.SetInt(BalanceKey, balance + reward);
-        AppendTransaction("Level: " + levelId, reward, balance + reward);
+        PlayerPrefs.SetInt(BalanceKey, newBalance);
+        AppendTransaction("Level: " + levelId, reward, newBalance);
         PlayerPrefs.Save();
-        BalanceChanged?.Invoke(balance + reward);
-        Debug.Log($"[Currency] +{reward} moneda(s) por {levelId}. Saldo: {balance + reward}.");
+
+        lastLevelReward = new StarLevelRewardReceipt(
+            levelId, previouslyClaimed, earnedStars, reward, balance, newBalance);
+        hasLastLevelReward = true;
+
+        BalanceChanged?.Invoke(newBalance);
+        Debug.Log($"[Currency] +{reward} moneda(s) por {levelId}. Saldo: {newBalance}.");
         return true;
     }
 

@@ -200,9 +200,102 @@ public class LevelManager : MonoBehaviour
                 new OnLevelCompletedEvent
                 {
                     stars = CalculateStars(completionTime),
-                    completionTime = completionTime
+                    completionTime = completionTime,
+                    isNewRecord = isNewRecord
                 });
         }
+    }
+
+    /// <summary>
+    /// Developer shortcut: completes the active Story level immediately using
+    /// a valid completion time that satisfies its configured five-star tier.
+    /// It follows the normal completion event pipeline (UI, currency, saving).
+    /// </summary>
+    public bool DeveloperWinCurrentLevelWithFiveStars()
+    {
+        if (levelCompleted)
+        {
+            Debug.LogWarning("[DeveloperConsole] El nivel ya fue completado.", this);
+            return false;
+        }
+
+        Level_Scriptable level = currentLevel;
+        if (level == null || currentStage == null || ProgressionManager.Instance == null)
+        {
+            Debug.LogWarning(
+                "[DeveloperConsole] No hay un nivel de Story activo para completar.",
+                this
+            );
+            return false;
+        }
+
+        if (!TryGetFiveStarCompletionTime(level, out float debugCompletionTime))
+        {
+            Debug.LogError(
+                $"[DeveloperConsole] '{level.name}' no tiene un requisito válido de 5 estrellas.",
+                this
+            );
+            return false;
+        }
+
+        levelCompleted = true;
+        completionTime = debugCompletionTime;
+        levelProgession = Mathf.Max(levelProgession, level.maxLevelProgession);
+
+        if (progessBar != null && level.maxLevelProgession > 0f)
+            progessBar.UpdateProgess(levelProgession, level.maxLevelProgession);
+
+        bool isNewRecord =
+            ProgressionManager.Instance.RegisterLevelCompletionTime(level, completionTime);
+
+        EventBus<OnLevelCompletedEvent>.Raise(
+            new OnLevelCompletedEvent
+            {
+                stars = 5,
+                completionTime = completionTime,
+                isNewRecord = isNewRecord
+            }
+        );
+
+        Debug.Log(
+            $"[DeveloperConsole] Victoria instantánea: {level.name} | " +
+            $"5 estrellas | tiempo de prueba {completionTime:F2}s | " +
+            $"Nuevo récord: {isNewRecord}",
+            this
+        );
+
+        return true;
+    }
+
+    private bool TryGetFiveStarCompletionTime(Level_Scriptable level, out float time)
+    {
+        time = 0f;
+        if (level == null || level.starRequirements == null)
+            return false;
+
+        float fastestFiveStarThreshold = float.PositiveInfinity;
+
+        foreach (StarRequirement requirement in level.starRequirements)
+        {
+            if (requirement == null || requirement.stars < 5 ||
+                requirement.maxTime <= 0f ||
+                float.IsNaN(requirement.maxTime) ||
+                float.IsInfinity(requirement.maxTime))
+                continue;
+
+            fastestFiveStarThreshold =
+                Mathf.Min(fastestFiveStarThreshold, requirement.maxTime);
+        }
+
+        if (float.IsInfinity(fastestFiveStarThreshold))
+            return false;
+
+        // Slightly under the configured threshold to avoid float-edge failures.
+        time = fastestFiveStarThreshold * 0.99f;
+        if (time <= 0f)
+            time = fastestFiveStarThreshold;
+
+        return level.GetStarsForTime(time) >= 5;
     }
 
     private int CalculateStars(float time)
