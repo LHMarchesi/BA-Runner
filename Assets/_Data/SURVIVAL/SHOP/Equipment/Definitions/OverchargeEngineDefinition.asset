@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b656fc284614b32b980b22043f955ed, type: 3}
+  m_Name: OverchargeEngineDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::OverchargeEngineDefinition
+  equipmentId: 2
+  displayName: Overcharge Engine
+  description: Increases effective distance, score and stage progression.
+  slot: 0
+  icon: {fileID: 0}
+  upgradePrices: 040000000300000005000000
+  tiers: []
+  overchargeTiers:
+  - level: 1
+    distanceMultiplier: 1.1
+  - level: 2
+    distanceMultiplier: 1.2
+  - level: 3
+    distanceMultiplier: 1.3

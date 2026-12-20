@@ -20,6 +20,9 @@ public class WorldSpeed : MonoBehaviour
         private set;
     } = 1f;
 
+    /// <summary>Temporary speed multiplier applied by Turbo Ignition or Nitro Reserve.</summary>
+    public float AbilitySpeedMultiplier { get; private set; } = 1f;
+
     public bool IsFrozen
     {
         get;
@@ -49,7 +52,8 @@ public class WorldSpeed : MonoBehaviour
                 currentSpeedData.baseWorldSpeed *
                 ProgressionMultiplier *
                 PlayerBoostMultiplier *
-                SurvivalMultiplier;
+                SurvivalMultiplier *
+                AbilitySpeedMultiplier;
         }
     }
 
@@ -126,6 +130,12 @@ public class WorldSpeed : MonoBehaviour
         IsFrozen = frozen;
     }
 
+    /// <summary>Sets the active equipment speed multiplier (Turbo/Nitro) without overwriting player boost input.</summary>
+    public void SetAbilitySpeedMultiplier(float multiplier)
+    {
+        AbilitySpeedMultiplier = Mathf.Clamp(multiplier, 1f, 10f);
+    }
+
 
     public void ResetSurvivalModifiers()
     {
@@ -138,6 +148,7 @@ public class WorldSpeed : MonoBehaviour
         ProgressionMultiplier = 1f;
 
         SurvivalMultiplier = 1f;
+        AbilitySpeedMultiplier = 1f;
 
         IsFrozen = false;
     }

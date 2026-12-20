@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 646041cbb7514bc2ae76584eb8bf90ad, type: 3}
+  m_Name: SurvivalShopCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalShopCatalog
+  equipment:
+  - {fileID: 11400000, guid: 391020e0d315baf42bf2feda3f132ef8, type: 2}
+  - {fileID: 11400000, guid: f5e78633197e586449ff03e007a9e646, type: 2}
+  - {fileID: 11400000, guid: 9b8a63f4510b5a4448803af6bdec89c6, type: 2}
+  - {fileID: 11400000, guid: 2e0785553e77bcd4c8f4a20ca94f07ab, type: 2}
+  - {fileID: 11400000, guid: b4d185a47667e664ab2329cb3db0e17d, type: 2}
+  carColors:
+  - {fileID: 11400000, guid: 7588ac370f3e9fc49bbe6e920e59e2d2, type: 2}
+  - {fileID: 11400000, guid: af7481c496f77684a84014bc1db66b25, type: 2}
+  - {fileID: 11400000, guid: c777704d63b4abc4a86c2564d37bfc9d, type: 2}
+  - {fileID: 11400000, guid: bc383f9e2084c8d4f8b3c9fd95fb8243, type: 2}
+  - {fileID: 11400000, guid: 4e20e423b3af5c94695cb3275c1d9b8f, type: 2}
+  - {fileID: 11400000, guid: 3b68dc66c70909b4294d637277b01e7f, type: 2}

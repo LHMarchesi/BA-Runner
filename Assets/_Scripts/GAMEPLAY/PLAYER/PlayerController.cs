@@ -16,6 +16,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float maxReturnForce;
     [SerializeField] private float damping;
     [SerializeField] private float brakingForce;
+    [Tooltip("World-speed multiplier used by the normal Forward/Boost input. Nitro Reserve holds this exact same input.")]
+    [SerializeField, Min(1f)] private float forwardBoostWorldMultiplier = 2.5f;
 
     [Header("Audio")]
     [SerializeField] private AudioClip crashSound;
@@ -56,6 +58,13 @@ public class PlayerController : MonoBehaviour
     private SpeedData SpeedData;
     private bool wasBoosting;
     private bool gameIsPaused;
+    private bool temporaryInvulnerability;
+    private bool nitroLaneMovementAllowed;
+    private bool equipmentForwardBoost;
+    private bool keyboardForwardInput;
+    private int bumperAbsorptionsRemaining;
+    private int bumperAbsorptionCapacity;
+    private Color originalPlayerImageColor = Color.white;
     private float baseX;
     private float lastCameraAspect = -1f;
     private Vector3 lastCameraPosition;
@@ -66,7 +75,16 @@ public class PlayerController : MonoBehaviour
     private EventBinding<OnPauseEvent> pauseEventBinding;
 
     public event Action<PlayerController> Died;
+    public event Action<int, int> BumperAbsorptionChanged;
     public bool IsAlive => isAlive;
+    public int BumperAbsorptionsRemaining => bumperAbsorptionsRemaining;
+    public int BumperAbsorptionCapacity => bumperAbsorptionCapacity;
+    public bool IsTemporarilyInvulnerable => temporaryInvulnerability;
+    public bool NitroLaneMovementAllowed => nitroLaneMovementAllowed;
+    public bool IsEquipmentForwardBoostActive => equipmentForwardBoost;
+
+    /// <summary>World-speed factor used by the normal Forward input in Survival.</summary>
+    public float ForwardBoostWorldMultiplier => Mathf.Max(1f, forwardBoostWorldMultiplier);
 
     public void SetHorizontalInput(float value)
     {
@@ -75,7 +93,8 @@ public class PlayerController : MonoBehaviour
         if (value <= 0f)
         {
             inputX = 0f;
-            wasBoosting = false;
+            if (!equipmentForwardBoost && !keyboardForwardInput)
+                wasBoosting = false;
             return;
         }
 
@@ -85,11 +104,34 @@ public class PlayerController : MonoBehaviour
         inputX = Mathf.Clamp(value, -1f, 1f);
     }
 
+    /// <summary>
+    /// Sets the desktop keyboard Forward input independently from touch input.
+    /// This allows a keyboard and MobileGameplayButton to be used without
+    /// releasing or overwriting one another's held state.
+    /// </summary>
+    public void SetKeyboardForwardInput(bool pressed)
+    {
+        // A release must always be accepted, including while paused or dead.
+        if (!pressed)
+        {
+            keyboardForwardInput = false;
+            if (inputX <= 0f && !equipmentForwardBoost)
+                wasBoosting = false;
+            return;
+        }
+
+        if (!isAlive || gameIsPaused)
+            return;
+
+        keyboardForwardInput = true;
+    }
+
     public void TryChangeLane(int direction)
     {
         if (!isAlive ||
             gameIsPaused ||
             !canChangeLane ||
+            (survivalMode && (inputX > 0.01f || equipmentForwardBoost || keyboardForwardInput) && !nitroLaneMovementAllowed) ||
             direction == 0 ||
             lanes == null ||
             lanes.Length == 0)
@@ -111,6 +153,9 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        if (playerImage != null)
+            originalPlayerImageColor = playerImage.color;
+
         if (gameplayCamera == null)
             gameplayCamera = Camera.main;
 
@@ -159,6 +204,9 @@ public class PlayerController : MonoBehaviour
         inputX = 0f;
         currentVelocityX = 0f;
         wasBoosting = false;
+        equipmentForwardBoost = false;
+        keyboardForwardInput = false;
+        nitroLaneMovementAllowed = false;
         isAlive = false;
     }
 
@@ -170,6 +218,8 @@ public class PlayerController : MonoBehaviour
         {
             inputX = 0f;
             wasBoosting = false;
+            equipmentForwardBoost = false;
+            keyboardForwardInput = false;
 
             if (WorldSpeed != null)
                 WorldSpeed.PlayerBoostMultiplier = 1f;
@@ -281,7 +331,70 @@ public class PlayerController : MonoBehaviour
     public void SetSurvivalMode(bool enabled)
     {
         survivalMode = enabled;
+
+        if (!enabled)
+        {
+            temporaryInvulnerability = false;
+            nitroLaneMovementAllowed = false;
+            keyboardForwardInput = false;
+            SetBumperAbsorptionCharges(0);
+            SetSurvivalCarTint(Color.white);
+        }
+
         Debug.Log($"[PlayerController] Survival mode: {enabled}", this);
+    }
+
+    /// <summary>Applies a cosmetic tint to the car image for the Survival Garage.</summary>
+    public void SetSurvivalCarTint(Color tint)
+    {
+        if (playerImage == null)
+            return;
+
+        playerImage.color = new Color(
+            originalPlayerImageColor.r * tint.r,
+            originalPlayerImageColor.g * tint.g,
+            originalPlayerImageColor.b * tint.b,
+            originalPlayerImageColor.a * tint.a);
+    }
+
+    /// <summary>Sets the number of collisions the reinforced bumper can absorb this run.</summary>
+    public void SetBumperAbsorptionCharges(int charges)
+    {
+        bumperAbsorptionCapacity = Mathf.Max(0, charges);
+        bumperAbsorptionsRemaining = bumperAbsorptionCapacity;
+        BumperAbsorptionChanged?.Invoke(bumperAbsorptionsRemaining, bumperAbsorptionCapacity);
+    }
+
+    public void SetTemporaryInvulnerability(bool value)
+    {
+        temporaryInvulnerability = value;
+    }
+
+    /// <summary>Allows lane changes while the player is holding Forward during Nitro.</summary>
+    public void SetNitroLaneMovementAllowed(bool value)
+    {
+        nitroLaneMovementAllowed = value;
+    }
+
+    /// <summary>
+    /// Programmatically holds the same Forward/Boost input used by the normal
+    /// control. This deliberately reuses HandleBoost instead of adding a
+    /// separate world-speed multiplier, so Nitro also moves the player forward.
+    /// </summary>
+    public void SetEquipmentForwardBoost(bool enabled)
+    {
+        if (!enabled)
+        {
+            equipmentForwardBoost = false;
+            if (inputX <= 0f && !keyboardForwardInput)
+                wasBoosting = false;
+            return;
+        }
+
+        if (!isAlive || gameIsPaused)
+            return;
+
+        equipmentForwardBoost = true;
     }
 
     private void HandleBoost()
@@ -289,9 +402,10 @@ public class PlayerController : MonoBehaviour
         float currentX = transform.position.x;
 
         bool canAccelerate = (baseX - currentX) < maxDistance;
-        bool isBoosting = inputX > 0f && canAccelerate;
+        bool wantsForwardBoost = inputX > 0f || equipmentForwardBoost || keyboardForwardInput;
+        bool isBoosting = wantsForwardBoost && canAccelerate;
 
-        float targetBoost = isBoosting ? 2.5f : 1f;
+        float targetBoost = isBoosting ? ForwardBoostWorldMultiplier : 1f;
 
         if (WorldSpeed != null)
         {
@@ -336,6 +450,26 @@ public class PlayerController : MonoBehaviour
 
         targetPosition = transform.position;
         targetPosition.y = lanes[currentCarPosition].position.y;
+    }
+
+    /// <summary>
+    /// Returns true when the supplied world-space lane height corresponds to
+    /// one of the two lanes immediately adjacent to the player's current lane.
+    /// Lane array order is not assumed; adjacency is resolved by world-space Y.
+    /// </summary>
+    public bool IsLaneAdjacentToWorldY(float worldY)
+    {
+        if (!IsValidLaneIndex(currentCarPosition))
+            return false;
+
+        int targetLaneIndex = FindClosestLaneIndex(worldY);
+        if (!IsValidLaneIndex(targetLaneIndex) || targetLaneIndex == currentCarPosition)
+            return false;
+
+        int laneAbove = FindAdjacentLaneIndex(1);
+        int laneBelow = FindAdjacentLaneIndex(-1);
+
+        return targetLaneIndex == laneAbove || targetLaneIndex == laneBelow;
     }
 
     private int FindAdjacentLaneIndex(int direction)
@@ -508,12 +642,42 @@ public class PlayerController : MonoBehaviour
         if (!canCollide || !isAlive)
             return;
 
+        // Turbo Ignition / other temporary protection completely ignores contact.
+        if (survivalMode && temporaryInvulnerability)
+            return;
+
+        // The Bumper consumes one charge and removes the impacted pooled obstacle.
+        // If the collider is not a pooled Obstacle (for example a fatal hazard),
+        // normal death handling continues below.
+        if (survivalMode && bumperAbsorptionsRemaining > 0)
+        {
+            Obstacle impactedObstacle = collision.GetComponentInParent<Obstacle>();
+            if (impactedObstacle != null && impactedObstacle.DespawnFromPlayerImpact())
+            {
+                bumperAbsorptionsRemaining = Mathf.Max(0, bumperAbsorptionsRemaining - 1);
+                BumperAbsorptionChanged?.Invoke(bumperAbsorptionsRemaining, bumperAbsorptionCapacity);
+
+                if (crashSound != null && AudioManager.Instance != null)
+                    AudioManager.Instance.PlaySFX(crashSound);
+
+                Debug.Log(
+                    $"[PlayerController] Reinforced Bumper absorbed impact. " +
+                    $"{bumperAbsorptionsRemaining}/{bumperAbsorptionCapacity} charges remain.",
+                    this);
+                return;
+            }
+        }
+
         canCollide = false;
         canChangeLane = false;
         isAlive = false;
 
         inputX = 0f;
         currentVelocityX = 0f;
+        wasBoosting = false;
+        equipmentForwardBoost = false;
+        keyboardForwardInput = false;
+        nitroLaneMovementAllowed = false;
 
         if (playerImage != null && damagedCar != null)
             playerImage.sprite = damagedCar;
@@ -564,6 +728,9 @@ public class PlayerController : MonoBehaviour
         currentVelocityX = 0f;
         inputX = 0f;
         wasBoosting = false;
+        equipmentForwardBoost = false;
+        keyboardForwardInput = false;
+        nitroLaneMovementAllowed = false;
 
         isAlive = true;
         canChangeLane = true;

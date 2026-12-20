@@ -17,6 +17,7 @@ public sealed class DeveloperConsole : MonoBehaviour
     private GameObject overlayRoot;
     private GameObject mainButtonsRoot;
     private GameObject confirmationButtonsRoot;
+    private GameObject shopDebugButtonsRoot;
     private TMP_Text statusText;
 
     private bool isOpen;
@@ -168,6 +169,7 @@ public sealed class DeveloperConsole : MonoBehaviour
         AddActionButton(mainButtonsRoot.transform, "UNLOCK ALL LEVELS", new Color(0.16f, 0.34f, 0.49f), UnlockAllLevels);
         AddActionButton(mainButtonsRoot.transform, "MAX STARS ALL LEVELS  (+ MISSING COINS)", new Color(0.48f, 0.34f, 0.12f), MaxStarsAllLevels);
         AddActionButton(mainButtonsRoot.transform, "WIN CURRENT LEVEL  /  5 STARS", new Color(0.14f, 0.43f, 0.29f), WinCurrentLevelWithFiveStars);
+        AddActionButton(mainButtonsRoot.transform, "SURVIVAL SHOP DEBUG / TEST LOADOUT", new Color(0.12f, 0.39f, 0.43f), OpenShopDebugPanel);
         AddActionButton(mainButtonsRoot.transform, "CLOSE  [F1 / ESC]", new Color(0.20f, 0.22f, 0.27f), () => SetOpen(false));
 
         confirmationButtonsRoot = CreateUIObject("Reset Confirmation", panel.transform);
@@ -179,6 +181,24 @@ public sealed class DeveloperConsole : MonoBehaviour
         AddActionButton(confirmationButtonsRoot.transform, "CONFIRM RESET  /  DELETE PROGRESSION + CURRENCY", new Color(0.72f, 0.12f, 0.16f), ConfirmReset);
         AddActionButton(confirmationButtonsRoot.transform, "CANCEL", new Color(0.20f, 0.22f, 0.27f), CancelReset);
         confirmationButtonsRoot.SetActive(false);
+
+        shopDebugButtonsRoot = CreateUIObject("Survival Shop Debug", panel.transform);
+        VerticalLayoutGroup shopDebugLayout = shopDebugButtonsRoot.AddComponent<VerticalLayoutGroup>();
+        ConfigureButtonLayout(shopDebugLayout);
+        LayoutElement shopDebugElement = shopDebugButtonsRoot.AddComponent<LayoutElement>();
+        shopDebugElement.flexibleHeight = 1f;
+        AddActionButton(shopDebugButtonsRoot.transform, "BUY / UPGRADE ALL EQUIPMENT (USES COINS)", new Color(0.18f, 0.38f, 0.48f), ShopBuyOrUpgradeAll);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        AddActionButton(shopDebugButtonsRoot.transform, "MAX ALL EQUIPMENT TO MK III  [FREE DEV TEST]", new Color(0.43f, 0.29f, 0.12f), ShopDeveloperMaxAll);
+#endif
+        AddActionButton(shopDebugButtonsRoot.transform, "ENGINE SLOT: TURBO IGNITION", new Color(0.35f, 0.31f, 0.18f), () => ShopEquipEngine(SurvivalEquipmentId.TurboIgnition));
+        AddActionButton(shopDebugButtonsRoot.transform, "ENGINE SLOT: NITRO RESERVE", new Color(0.12f, 0.32f, 0.48f), () => ShopEquipEngine(SurvivalEquipmentId.NitroReserve));
+        AddActionButton(shopDebugButtonsRoot.transform, "ENGINE SLOT: OVERCHARGE", new Color(0.34f, 0.20f, 0.47f), () => ShopEquipEngine(SurvivalEquipmentId.OverchargeEngine));
+        AddActionButton(shopDebugButtonsRoot.transform, "EQUIP SCORE MULTIPLIER", new Color(0.18f, 0.34f, 0.50f), () => ShopEquipItem(SurvivalEquipmentId.ScoreMultiplier));
+        AddActionButton(shopDebugButtonsRoot.transform, "EQUIP REINFORCED BUMPER", new Color(0.12f, 0.42f, 0.28f), () => ShopEquipItem(SurvivalEquipmentId.ReinforcedBumper));
+        AddActionButton(shopDebugButtonsRoot.transform, "UNLOCK + EQUIP PURPLE PAINT", new Color(0.40f, 0.26f, 0.50f), ShopUnlockPurplePaint);
+        AddActionButton(shopDebugButtonsRoot.transform, "BACK TO MAIN DEBUG TOOLS", new Color(0.20f, 0.22f, 0.27f), CloseShopDebugPanel);
+        shopDebugButtonsRoot.SetActive(false);
 
         TMP_Text footer = CreateText(
             "Footer",
@@ -322,6 +342,7 @@ public sealed class DeveloperConsole : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             mainButtonsRoot.SetActive(true);
             confirmationButtonsRoot.SetActive(false);
+            shopDebugButtonsRoot.SetActive(false);
             RefreshStatus();
         }
         else
@@ -357,6 +378,14 @@ public sealed class DeveloperConsole : MonoBehaviour
             $"SCENE: {SceneManager.GetActiveScene().name}\n" +
             $"CURRENT LEVEL: {currentLevelName}\n" +
             $"CURRENCY: {coins:N0} coins";
+
+        if (SurvivalShopManager.Instance != null && SurvivalShopManager.Instance.HasValidCatalog)
+        {
+            SurvivalShopManager shop = SurvivalShopManager.Instance;
+            message += $"\nSHOP: Engine {shop.GetEquippedItem(SurvivalEquipmentSlot.Engine)} | " +
+                       $"Defense {shop.GetEquippedItem(SurvivalEquipmentSlot.Defense)} | " +
+                       $"Utility {shop.GetEquippedItem(SurvivalEquipmentSlot.Utility)}";
+        }
 
         if (!string.IsNullOrEmpty(actionMessage))
             message += "\n\n" + actionMessage;
@@ -398,9 +427,10 @@ public sealed class DeveloperConsole : MonoBehaviour
 
         // Resetting while LevelManager is actively running could cause that
         // gameplay session to write fresh data into the newly reset profile.
-        if (FindObjectOfType<LevelManager>() != null)
+        if (FindObjectOfType<LevelManager>() != null ||
+            FindObjectOfType<SurvivalManager>() != null)
         {
-            SetMessage("RESET BLOCKED: return to the Menu or Level Selector before resetting the save.");
+            SetMessage("RESET BLOCKED: return to the Menu before resetting the save.");
             return;
         }
 
@@ -409,10 +439,13 @@ public sealed class DeveloperConsole : MonoBehaviour
         if (StarCurrencyManager.Instance != null)
             StarCurrencyManager.Instance.ResetWalletForNewProfile();
 
+        if (SurvivalShopManager.Instance != null)
+            SurvivalShopManager.Instance.ResetForNewProfile();
+
         PlayerPrefs.Save();
         confirmationButtonsRoot.SetActive(false);
         mainButtonsRoot.SetActive(true);
-        SetMessage("Save reset complete: campaign, stars, records, narrative saves and coins cleared. Settings preserved.");
+        SetMessage("Save reset complete: campaign, stars, records, narrative saves, coins and Survival Shop purchases cleared. Settings preserved.");
         RefreshLevelSelectorIfPresent();
     }
 
@@ -471,6 +504,118 @@ public sealed class DeveloperConsole : MonoBehaviour
         if (!completed)
             SetOpen(true);
     }
+
+    private void OpenShopDebugPanel()
+    {
+        SurvivalShopManager shop = SurvivalShopManager.EnsureInstance();
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            SetMessage("Survival Shop catalog is missing or invalid. Run BA Runner > Survival Shop > Create or Repair Default Catalog.");
+            return;
+        }
+
+        mainButtonsRoot.SetActive(false);
+        confirmationButtonsRoot.SetActive(false);
+        shopDebugButtonsRoot.SetActive(true);
+        SetMessage("Shop debug: purchases use Story Mode coins and persist. Loadout changes apply on the next Survival run.");
+    }
+
+    private void CloseShopDebugPanel()
+    {
+        shopDebugButtonsRoot.SetActive(false);
+        mainButtonsRoot.SetActive(true);
+        SetMessage("Returned to Developer Tools.");
+    }
+
+    private void ShopBuyOrUpgradeAll()
+    {
+        SurvivalShopManager shop = SurvivalShopManager.Instance;
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            SetMessage("Survival Shop catalog is not valid.");
+            return;
+        }
+
+        SurvivalEquipmentId[] items =
+        {
+            SurvivalEquipmentId.TurboIgnition,
+            SurvivalEquipmentId.NitroReserve,
+            SurvivalEquipmentId.OverchargeEngine,
+            SurvivalEquipmentId.ReinforcedBumper,
+            SurvivalEquipmentId.ScoreMultiplier
+        };
+
+        int completed = 0;
+        string lastFailure = string.Empty;
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (shop.TryPurchaseUpgrade(items[i], out string result))
+                completed++;
+            else
+                lastFailure = result;
+        }
+
+        SetMessage("Purchased/upgraded " + completed + "/5 items by one tier. " + lastFailure);
+        RefreshStatus();
+    }
+
+    private void ShopEquipEngine(SurvivalEquipmentId item)
+    {
+        ShopEquipItem(item);
+    }
+
+    private void ShopEquipItem(SurvivalEquipmentId item)
+    {
+        SurvivalShopManager shop = SurvivalShopManager.Instance;
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            SetMessage("Survival Shop catalog is not valid.");
+            return;
+        }
+
+        bool success = shop.TryEquip(item, out string result);
+        SetMessage(result);
+        if (success)
+            RefreshStatus();
+    }
+
+    private void ShopUnlockPurplePaint()
+    {
+        SurvivalShopManager shop = SurvivalShopManager.Instance;
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            SetMessage("Survival Shop catalog is not valid.");
+            return;
+        }
+
+        if (!shop.IsColorUnlocked(SurvivalCarColorId.Purple))
+        {
+            if (!shop.TryPurchaseColor(SurvivalCarColorId.Purple, out string purchaseResult))
+            {
+                SetMessage(purchaseResult);
+                return;
+            }
+        }
+
+        shop.TryEquipColor(SurvivalCarColorId.Purple, out string equipResult);
+        SetMessage(equipResult);
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    private void ShopDeveloperMaxAll()
+    {
+        SurvivalShopManager shop = SurvivalShopManager.Instance;
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            SetMessage("Survival Shop catalog is not valid.");
+            return;
+        }
+
+        shop.DeveloperSetAllEquipmentLevels(3);
+        SetMessage("All equipment set to MK III for free. Turbo + Bumper + Score equipped.");
+        RefreshStatus();
+    }
+#endif
 
     private static void RefreshLevelSelectorIfPresent()
     {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -8,6 +9,12 @@ using UnityEngine;
 /// </summary>
 public class Obstacle : MonoBehaviour
 {
+    private static readonly HashSet<Obstacle> ActiveInstances = new HashSet<Obstacle>();
+
+    /// <summary>Raised once for every activation/spawn of a pooled obstacle.</summary>
+    public static event Action<Obstacle> Spawned;
+    /// <summary>Raised when an obstacle leaves the active world or returns to its pool.</summary>
+    public static event Action<Obstacle> Despawned;
     [Header("Movement")]
     [SerializeField] private float speed = 1f;
     [SerializeField] private WorldSpeed worldSpeed;
@@ -32,6 +39,25 @@ public class Obstacle : MonoBehaviour
     private Action onDespawn;
     private int lastSpriteIndex = -1;
     private bool spawnNotificationPending;
+    private bool isDespawning;
+    private bool registeredAsActiveSpawn;
+
+    /// <summary>The configuration assigned by SpawnManager / MultiTypePool.</summary>
+    public ObstacleConfig Config => config;
+
+    /// <summary>Increments each time this pooled instance is spawned again.</summary>
+    public int SpawnVersion { get; private set; }
+
+    public static Obstacle[] GetActiveInstancesSnapshot()
+    {
+        List<Obstacle> snapshot = new List<Obstacle>(ActiveInstances.Count);
+        foreach (Obstacle obstacle in ActiveInstances)
+        {
+            if (obstacle != null && obstacle.gameObject.activeInHierarchy)
+                snapshot.Add(obstacle);
+        }
+        return snapshot.ToArray();
+    }
 
     /// <summary>
     /// Callback assigned by SpawnManager to return this instance to its pool.
@@ -54,6 +80,7 @@ public class Obstacle : MonoBehaviour
     /// </summary>
     public void Initialize(WorldSpeed assignedWorldSpeed, ObstacleConfig obstacleConfig = null)
     {
+        UnregisterActiveSpawn();
         worldSpeed = assignedWorldSpeed;
         config = obstacleConfig;
         CacheBehaviors();
@@ -67,6 +94,7 @@ public class Obstacle : MonoBehaviour
 
     private void OnEnable()
     {
+        isDespawning = false;
         ResolveSpriteRenderer();
 
         if (randomizeOnEachSpawn)
@@ -87,6 +115,8 @@ public class Obstacle : MonoBehaviour
 
     private void OnDisable()
     {
+        UnregisterActiveSpawn();
+
         // The next OnEnable will re-arm notification when config is already set.
         // Keep the assigned ObstacleConfig and WorldSpeed so a pooled instance can
         // be activated directly by MultiTypePool.Get() without another Initialize().
@@ -258,12 +288,65 @@ public class Obstacle : MonoBehaviour
         // Consume the notification before invoking callbacks to prevent accidental
         // duplicate OnSpawned calls if a behavior causes another lifecycle operation.
         spawnNotificationPending = false;
+        RegisterActiveSpawn();
 
         for (int i = 0; i < behaviors.Length; i++)
         {
             if (behaviors[i] != null)
                 behaviors[i].OnSpawned(config);
         }
+    }
+
+
+    private void RegisterActiveSpawn()
+    {
+        if (registeredAsActiveSpawn)
+            return;
+
+        registeredAsActiveSpawn = true;
+        SpawnVersion++;
+        ActiveInstances.Add(this);
+        Spawned?.Invoke(this);
+    }
+
+    private void UnregisterActiveSpawn()
+    {
+        if (!registeredAsActiveSpawn)
+            return;
+
+        registeredAsActiveSpawn = false;
+        ActiveInstances.Remove(this);
+        Despawned?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Returns the combined world bounds of this obstacle's enabled colliders.
+    /// Used by Nitro Overtake detection; it does not alter colliders or transforms.
+    /// </summary>
+    public bool TryGetWorldBounds(out Bounds bounds)
+    {
+        bounds = default;
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(false);
+        bool found = false;
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider2D collider = colliders[i];
+            if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy)
+                continue;
+
+            if (!found)
+            {
+                bounds = collider.bounds;
+                found = true;
+            }
+            else
+            {
+                bounds.Encapsulate(collider.bounds);
+            }
+        }
+
+        return found;
     }
 
     // =========================================================
@@ -285,8 +368,25 @@ public class Obstacle : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Allows a gameplay ability (Reinforced Bumper) to consume this obstacle
+    /// through the same pool callback used by normal despawning.
+    /// </summary>
+    public bool DespawnFromPlayerImpact()
+    {
+        if (!gameObject.activeInHierarchy || isDespawning)
+            return false;
+
+        Despawn();
+        return true;
+    }
+
     private void Despawn()
     {
+        if (isDespawning)
+            return;
+
+        isDespawning = true;
         Action callback = onDespawn;
         onDespawn = null;
 

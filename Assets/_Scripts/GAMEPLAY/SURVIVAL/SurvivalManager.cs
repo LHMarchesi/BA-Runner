@@ -190,6 +190,10 @@ public class SurvivalManager : MonoBehaviour
 
             rig.track.StartRun();
 
+            // Apply the persistent Survival Shop loadout after StartRun has reset
+            // track/world/score modifiers. This leaves Level Mode untouched.
+            InitializeSurvivalEquipment(rig, index);
+
             // Match LevelManager: show the sign for the initial stage/section too.
             ShowSpeedSign(rig);
         }
@@ -206,6 +210,65 @@ public class SurvivalManager : MonoBehaviour
         }
     }
 
+
+    private void InitializeSurvivalEquipment(SurvivalPlayerRig rig, int playerIndex)
+    {
+        if (rig == null || rig.player == null)
+            return;
+
+        // Desktop testing controls are added only to the single-player Survival rig.
+        // Mobile touch controls remain available and are not replaced.
+        if (mode == SurvivalMode.Solo && playerIndex == 0)
+        {
+            SurvivalKeyboardInput keyboardInput = rig.player.GetComponent<SurvivalKeyboardInput>();
+            if (keyboardInput == null)
+                keyboardInput = rig.player.gameObject.AddComponent<SurvivalKeyboardInput>();
+
+            keyboardInput.Initialize(rig.player);
+        }
+
+        SurvivalShopManager shop = SurvivalShopManager.EnsureInstance();
+        if (shop == null || !shop.HasValidCatalog)
+        {
+            Debug.LogWarning(
+                "[SurvivalManager] Survival Shop catalog is not valid. The run will use default equipment.",
+                this);
+            return;
+        }
+
+        SurvivalEquipmentRuntime equipment = rig.player.GetComponent<SurvivalEquipmentRuntime>();
+        if (equipment == null)
+            equipment = rig.player.gameObject.AddComponent<SurvivalEquipmentRuntime>();
+
+        equipment.Initialize(
+            rig.player,
+            rig.track,
+            rig.worldSpeed,
+            rig.score,
+            shop);
+
+        // Temporary feedback UI. It is intentionally runtime-generated while
+        // the final Shop/Survival UI is being designed separately.
+        SurvivalEquipmentHUD equipmentHud = rig.player.GetComponent<SurvivalEquipmentHUD>();
+        if (equipmentHud == null)
+            equipmentHud = rig.player.gameObject.AddComponent<SurvivalEquipmentHUD>();
+
+        equipmentHud.Initialize(this, rig.player, equipment, shop, playerIndex, players != null ? players.Length : 1);
+
+        // Nitro-only Overtake scoring is a separate runtime system so it can be
+        // removed or expanded later without changing the Shop or movement code.
+        SurvivalOvertakeManager overtakeManager = rig.player.GetComponent<SurvivalOvertakeManager>();
+        if (overtakeManager == null)
+            overtakeManager = rig.player.gameObject.AddComponent<SurvivalOvertakeManager>();
+
+        overtakeManager.Initialize(rig.player, equipment, rig.score);
+
+        SurvivalOvertakeHUD overtakeHud = rig.player.GetComponent<SurvivalOvertakeHUD>();
+        if (overtakeHud == null)
+            overtakeHud = rig.player.gameObject.AddComponent<SurvivalOvertakeHUD>();
+
+        overtakeHud.Initialize(overtakeManager);
+    }
 
     // =========================================================
     // UPDATE HUD
@@ -1253,6 +1316,13 @@ public class SurvivalManager : MonoBehaviour
         SurvivalPlayerRig rig = players[index];
         if (rig == null)
             return;
+
+        // Stop equipment coroutines and temporary multipliers before freezing the run.
+        SurvivalEquipmentRuntime equipment = rig.player != null
+            ? rig.player.GetComponent<SurvivalEquipmentRuntime>()
+            : null;
+        if (equipment != null)
+            equipment.StopRun();
 
         // Stop the track first so it cannot accumulate more distance or complete a stage.
         if (rig.track != null)

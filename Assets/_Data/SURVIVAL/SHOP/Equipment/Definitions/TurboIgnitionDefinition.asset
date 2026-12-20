@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d62d2b221860425d9650f2ec4a44968b, type: 3}
+  m_Name: TurboIgnitionDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::TurboIgnitionDefinition
+  equipmentId: 0
+  displayName: Turbo Ignition
+  description: Initial high-speed launch with temporary invulnerability.
+  slot: 0
+  icon: {fileID: 0}
+  upgradePrices: 040000000300000005000000
+  tiers: []
+  turboTiers:
+  - level: 1
+    durationSeconds: 3
+    worldSpeedMultiplier: 4.5
+    grantsInvulnerability: 1
+  - level: 2
+    durationSeconds: 4
+    worldSpeedMultiplier: 4.5
+    grantsInvulnerability: 1
+  - level: 3
+    durationSeconds: 5
+    worldSpeedMultiplier: 4.5
+    grantsInvulnerability: 1

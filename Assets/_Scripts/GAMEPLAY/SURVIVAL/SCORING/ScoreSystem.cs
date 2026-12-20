@@ -6,8 +6,12 @@ public class ScoreSystem : MonoBehaviour
     public int Score { get; private set; }
     public float Distance { get; private set; }
     public float Stage { get; private set; }
+    public int OvertakeBonusScore { get; private set; }
 
     private bool isRunning;
+    private float scoreMultiplier = 1f;
+
+    public float ScoreMultiplier => scoreMultiplier;
 
     private EventBinding<OnRoadSectionChanged> sectionBinding;
     private EventBinding<OnPlayerDeathEvent> playerDeathBinding;
@@ -84,6 +88,8 @@ public class ScoreSystem : MonoBehaviour
         Score = 0;
         Distance = 0f;
         Stage = 0f;
+        OvertakeBonusScore = 0;
+        scoreMultiplier = 1f;
         isRunning = true;
     }
 
@@ -107,12 +113,40 @@ public class ScoreSystem : MonoBehaviour
         Stage++;
     }
 
+    public void SetScoreMultiplier(float multiplier)
+    {
+        scoreMultiplier = Mathf.Clamp(multiplier, 1f, 10f);
+        RecalculateScore();
+    }
+
     public void AddDistance(float value)
     {
         if (!isRunning || value <= 0f)
             return;
 
         Distance += value;
-        Score = Mathf.FloorToInt(Distance * 10f);
+        RecalculateScore();
+    }
+
+    /// <summary>
+    /// Adds a raw gameplay bonus (for example, a Nitro Overtake).
+    /// Score Multiplier is applied once in RecalculateScore, never per event chain.
+    /// </summary>
+    public void AddBonusScore(int rawBonus)
+    {
+        if (!isRunning || rawBonus <= 0)
+            return;
+
+        OvertakeBonusScore = Mathf.Max(0, OvertakeBonusScore + rawBonus);
+        RecalculateScore();
+    }
+
+    private void RecalculateScore()
+    {
+        // Distance already contains the effective distance (including Overcharge).
+        // Overtake bonuses are stored separately and both sources receive the
+        // equipment multiplier once, avoiding compounding on each Update.
+        float rawScore = (Distance * 10f) + OvertakeBonusScore;
+        Score = Mathf.Max(0, Mathf.FloorToInt(rawScore * scoreMultiplier));
     }
 }

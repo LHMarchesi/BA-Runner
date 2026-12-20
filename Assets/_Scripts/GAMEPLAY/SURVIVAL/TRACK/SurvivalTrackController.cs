@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 public class SurvivalTrackController : MonoBehaviour
@@ -20,6 +20,7 @@ public class SurvivalTrackController : MonoBehaviour
     public RoadSection CurrentSection { get; private set; }
     public float CurrentStageProgress { get; private set; }
     public float CurrentStageTargetDistance { get; private set; }
+    public float DistanceMultiplier { get; private set; } = 1f;
 
     public event Action<SurvivalTrackController> StageCompleted;
 
@@ -38,6 +39,7 @@ public class SurvivalTrackController : MonoBehaviour
         TotalStagesCompleted = 0;
         CurrentSectionIndex = 0;
         CurrentStageProgress = 0f;
+        DistanceMultiplier = 1f;
 
         if (worldSpeed != null)
             worldSpeed.ResetSurvivalModifiers();
@@ -56,18 +58,21 @@ public class SurvivalTrackController : MonoBehaviour
 
         float boostImpact = Mathf.Pow(worldSpeed.PlayerBoostMultiplier, 1.5f);
 
-        float delta =
+        float baseDelta =
             Time.deltaTime *
             boostImpact *
             worldSpeed.CurrentWorldSpeed;
 
-        if (delta <= 0f)
+        if (baseDelta <= 0f)
             return;
 
-        CurrentStageProgress += delta;
+        // Overcharge changes effective distance. The same value drives the
+        // displayed Distance, ScoreSystem and stage thresholds, as designed.
+        float effectiveDelta = baseDelta * DistanceMultiplier;
+        CurrentStageProgress += effectiveDelta;
 
         if (scoreSystem != null)
-            scoreSystem.AddDistance(delta);
+            scoreSystem.AddDistance(effectiveDelta);
 
         if (CurrentStageProgress >= CurrentStageTargetDistance)
             CompleteStage();
@@ -194,6 +199,12 @@ public class SurvivalTrackController : MonoBehaviour
 
         if (wave != null)
             spawnManager.SetWaveConfig(wave);
+    }
+
+    /// <summary>Applies Overcharge to effective distance, score and stage progression (not physical world speed).</summary>
+    public void SetDistanceMultiplier(float multiplier)
+    {
+        DistanceMultiplier = Mathf.Clamp(multiplier, 1f, 5f);
     }
 
     public void SetRunning(bool value)
