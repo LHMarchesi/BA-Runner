@@ -65,6 +65,21 @@ public sealed class SurvivalShopCatalog : ScriptableObject
             if (definition.upgradePrices == null || definition.upgradePrices.Count < 3)
                 issues.Add(definition.displayName + " must define 3 upgrade prices.");
 
+            if (definition.tierPresentation == null ||
+                definition.tierPresentation.Count != definition.MaxLevel)
+            {
+                issues.Add(definition.displayName + " must define one Shop presentation description per gameplay tier.");
+            }
+            else
+            {
+                for (int level = 1; level <= definition.MaxLevel; level++)
+                {
+                    string tierDescription = definition.GetTierDescription(level);
+                    if (string.IsNullOrWhiteSpace(tierDescription))
+                        issues.Add(definition.displayName + " MK " + level + " is missing its Shop presentation description.");
+                }
+            }
+
             if (HasMissingTier(id, definition))
                 issues.Add(definition.displayName + " has a null or empty MK I / MK II / MK III tier.");
         }

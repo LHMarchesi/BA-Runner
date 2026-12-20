@@ -16,6 +16,7 @@ MonoBehaviour:
   defaultPoolSize: 10
   despawnXThreshold: -4500
   spawnSide: 0
+  canBeOvertaken: 1
   changeDirection: 1
   changeDistance: 1500
   laneChangeSpeed: 500

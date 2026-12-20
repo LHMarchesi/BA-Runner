@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Persistent offline Survival Shop profile. ScriptableObjects are the single
 /// source of product tuning; PlayerPrefs store purchases, upgrades, loadout and paint.
-/// Survival never awards coins: purchases only spend Story Mode currency.
+/// Survival never awards stars: purchases only spend Story Mode currency.
 /// </summary>
 [DefaultExecutionOrder(-9000)]
 public sealed class SurvivalShopManager : MonoBehaviour
@@ -19,7 +20,9 @@ public sealed class SurvivalShopManager : MonoBehaviour
     private const int MaxEquipmentLevel = 3;
     private const int Unequipped = -1;
     private const string CatalogResourceName = "SurvivalShopCatalog";
+    private const float DuplicateActionGuardSeconds = 0.42f;
 
+    private readonly Dictionary<string, float> recentActionTimes = new Dictionary<string, float>();
     private SurvivalShopCatalog catalog;
     private bool catalogIsValid;
 
@@ -206,19 +209,25 @@ public sealed class SurvivalShopManager : MonoBehaviour
             return false;
         }
 
+        string actionKey = "PURCHASE_EQUIPMENT_" + item;
+        if (!TryAcquireActionGuard(actionKey, out message))
+            return false;
+
         int nextLevel = currentLevel + 1;
         string reason = "Survival Shop: " + definition.displayName + " MK " + ToRoman(nextLevel);
         if (price > 0)
         {
             if (StarCurrencyManager.Instance == null)
             {
+                ReleaseActionGuard(actionKey);
                 message = "Currency manager is not available.";
                 return false;
             }
 
             if (!StarCurrencyManager.Instance.TrySpend(price, reason))
             {
-                message = "Not enough coins. Required: " + price + ", available: " + CurrencyBalance + ".";
+                ReleaseActionGuard(actionKey);
+                message = "Not enough stars. Required: " + price + ", available: " + CurrencyBalance + ".";
                 return false;
             }
         }
@@ -235,7 +244,7 @@ public sealed class SurvivalShopManager : MonoBehaviour
         LoadoutChanged?.Invoke();
 
         message = definition.displayName + " upgraded to MK " + ToRoman(nextLevel) + ".";
-        Debug.Log("[Survival Shop] " + message + " Cost: " + price + " coins.");
+        Debug.Log("[Survival Shop] " + message + " Cost: " + price + " stars.");
         return true;
     }
 
@@ -253,6 +262,15 @@ public sealed class SurvivalShopManager : MonoBehaviour
             message = "Purchase " + definition.displayName + " before equipping it.";
             return false;
         }
+
+        if (IsEquipped(item))
+        {
+            message = definition.displayName + " is already equipped.";
+            return false;
+        }
+
+        if (!TryAcquireActionGuard("EQUIP_EQUIPMENT_" + item, out message))
+            return false;
 
         PlayerPrefs.SetInt(GetSlotKey(definition.slot), (int)item);
         PlayerPrefs.Save();
@@ -303,12 +321,17 @@ public sealed class SurvivalShopManager : MonoBehaviour
             return false;
         }
 
+        string actionKey = "PURCHASE_COLOR_" + color;
+        if (!TryAcquireActionGuard(actionKey, out message))
+            return false;
+
         int price = Mathf.Max(0, definition.price);
         if (price > 0 &&
             (StarCurrencyManager.Instance == null ||
              !StarCurrencyManager.Instance.TrySpend(price, "Survival Shop: " + definition.displayName + " paint")))
         {
-            message = "Not enough coins to unlock " + definition.displayName + " paint.";
+            ReleaseActionGuard(actionKey);
+            message = "Not enough stars to unlock " + definition.displayName + " paint.";
             return false;
         }
 
@@ -336,11 +359,41 @@ public sealed class SurvivalShopManager : MonoBehaviour
             return false;
         }
 
+        if (EquippedCarColor == color)
+        {
+            message = definition.displayName + " paint is already equipped.";
+            return false;
+        }
+
+        if (!TryAcquireActionGuard("EQUIP_COLOR_" + color, out message))
+            return false;
+
         PlayerPrefs.SetInt(KeyPrefix + "EquippedColor", (int)color);
         PlayerPrefs.Save();
         CarColorChanged?.Invoke();
 
         message = definition.displayName + " paint equipped. It will apply on the next Survival run.";
+        return true;
+    }
+
+    private void ReleaseActionGuard(string actionKey)
+    {
+        if (!string.IsNullOrEmpty(actionKey))
+            recentActionTimes.Remove(actionKey);
+    }
+
+    private bool TryAcquireActionGuard(string actionKey, out string message)
+    {
+        float now = Time.unscaledTime;
+        if (recentActionTimes.TryGetValue(actionKey, out float lastActionTime) &&
+            now - lastActionTime < DuplicateActionGuardSeconds)
+        {
+            message = "This action was already received. Please wait a moment.";
+            return false;
+        }
+
+        recentActionTimes[actionKey] = now;
+        message = string.Empty;
         return true;
     }
 
@@ -350,6 +403,8 @@ public sealed class SurvivalShopManager : MonoBehaviour
 
     public void ResetForNewProfile()
     {
+        recentActionTimes.Clear();
+
         foreach (SurvivalEquipmentId item in Enum.GetValues(typeof(SurvivalEquipmentId)))
             PlayerPrefs.DeleteKey(GetItemLevelKey(item));
 

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7df89ba69c06436eaa0f4a38d97ff596, type: 3}
+  m_Name: SurvivalShopFeedbackProfile
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalShopFeedbackProfile
+  hoverClip: {fileID: 8300000, guid: 82f842b7b9984a5fb5bde963458c0613, type: 3}
+  selectClip: {fileID: 8300000, guid: c1a5db46000b4ad9a7a0e8fb9475425a, type: 3}
+  clickClip: {fileID: 8300000, guid: 578ec832590b4a88b3035dede0a5e4c7, type: 3}
+  navigationClip: {fileID: 8300000, guid: 66795e6eaf324de98af68e25637f4ede, type: 3}
+  unlockSuccessClip: {fileID: 8300000, guid: 8bc06a599fb147db870ff683d0363913, type: 3}
+  upgradeSuccessClip: {fileID: 8300000, guid: bb5fdcca1c404952aeb6a5f0715bbb07, type: 3}
+  equipSuccessClip: {fileID: 8300000, guid: f829a92186e34f1b8e4cffbeab88c59f, type: 3}
+  insufficientStarsClip: {fileID: 8300000, guid: 3fd05ab207a54fe6bb7dcd88b654c710, type: 3}
+  lockedClip: {fileID: 8300000, guid: caf847c872b64921adafb30654eb9b64, type: 3}
+  maxLevelClip: {fileID: 8300000, guid: 6a1229f635064f9fa134a42860f033d0, type: 3}
+  alreadyEquippedClip: {fileID: 8300000, guid: 87493fd5fd3c4b17953fa4a2483ff799, type: 3}
+  invalidActionClip: {fileID: 8300000, guid: f0c512c18d694b88be1c5e7b84963eea, type: 3}
+  hoverScale: 1.025
+  pressedScale: 0.955
+  hoverDuration: 0.12
+  hoverSoundCooldown: 0.075
+  pressDuration: 0.075
+  releaseDuration: 0.14
+  screenOpenDuration: 0.24
+  screenCloseDuration: 0.16
+  screenStartScale: 0.975
+  categoryFadeOutDuration: 0.08
+  categoryFadeInDuration: 0.16
+  categorySlideDistance: 16
+  detailsTransitionDuration: 0.14
+  cardEntranceDuration: 0.16
+  cardEntranceStagger: 0.025
+  inlineFeedbackFadeIn: 0.12
+  inlineFeedbackHold: 1.65
+  inlineFeedbackFadeOut: 0.18
+  balanceCountDuration: 0.38
+  pulseDuration: 0.28
+  pulseStrength: 0.1
+  actionDebounceSeconds: 0.48

@@ -2,6 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
+/// Presentation copy for one purchasable equipment level.
+/// Index 0 in the parent definition represents MK I, index 1 MK II, etc.
+/// Gameplay numbers remain in the concrete equipment tier data.
+/// </summary>
+[System.Serializable]
+public sealed class SurvivalEquipmentTierPresentation
+{
+    [TextArea(2, 4)]
+    public string description;
+}
+
+/// <summary>
 /// Legacy tier payload retained only to support importing old shared-definition
 /// assets. New equipment assets use one dedicated tier type per product.
 /// </summary>
@@ -32,8 +44,10 @@ public sealed class SurvivalEquipmentTierData
 }
 
 /// <summary>
-/// Shared identity and economy data. Gameplay fields live only in dedicated
-/// ScriptableObject subclasses, so each asset shows only its own statistics.
+/// Shared identity, presentation and economy data. The Shop UI reads all
+/// product-facing content from these ScriptableObjects; PlayerPrefs only store
+/// the player's purchases, upgrades and equipped selections.
+/// Gameplay fields live in dedicated ScriptableObject subclasses.
 /// </summary>
 public class SurvivalEquipmentDefinition : ScriptableObject
 {
@@ -42,7 +56,15 @@ public class SurvivalEquipmentDefinition : ScriptableObject
     public string displayName;
     [TextArea(2, 5)] public string description;
     public SurvivalEquipmentSlot slot;
+
+    [Header("Shop Visual")]
+    [Tooltip("Shared product image used by every equipment card. Assign one Sprite per equipment asset.")]
     public Sprite icon;
+
+    [Header("Shop Tier Presentation")]
+    [Tooltip("One presentation entry per gameplay tier: index 0 = MK I, index 1 = MK II, index 2 = MK III.")]
+    public List<SurvivalEquipmentTierPresentation> tierPresentation =
+        new List<SurvivalEquipmentTierPresentation>();
 
     [Header("Economy")]
     [Tooltip("Index 0 = unlock MK I, index 1 = upgrade to MK II, index 2 = upgrade to MK III.")]
@@ -52,6 +74,18 @@ public class SurvivalEquipmentDefinition : ScriptableObject
     [HideInInspector] public List<SurvivalEquipmentTierData> tiers = new List<SurvivalEquipmentTierData>();
 
     public virtual int MaxLevel => 0;
+
+    public string GetTierDescription(int level)
+    {
+        int index = level - 1;
+        if (tierPresentation == null ||
+            index < 0 ||
+            index >= tierPresentation.Count ||
+            tierPresentation[index] == null)
+            return string.Empty;
+
+        return tierPresentation[index].description ?? string.Empty;
+    }
 
     public int GetUpgradePrice(int currentOwnedLevel)
     {

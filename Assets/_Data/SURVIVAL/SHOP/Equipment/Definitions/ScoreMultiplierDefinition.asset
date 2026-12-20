@@ -17,6 +17,10 @@ MonoBehaviour:
   description: Multiplies the Survival score.
   slot: 2
   icon: {fileID: 0}
+  tierPresentation:
+  - description: Increases the score earned during Survival.
+  - description: Provides a stronger score multiplier.
+  - description: Provides the highest score multiplier.
   upgradePrices: 050000000400000006000000
   tiers: []
   scoreTiers:

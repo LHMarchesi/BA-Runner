@@ -17,6 +17,10 @@ MonoBehaviour:
   description: Increases effective distance, score and stage progression.
   slot: 0
   icon: {fileID: 0}
+  tierPresentation:
+  - description: Increases the effective distance gained during a run.
+  - description: Further increases effective distance and stage progress.
+  - description: Provides the highest effective-distance bonus.
   upgradePrices: 040000000300000005000000
   tiers: []
   overchargeTiers:

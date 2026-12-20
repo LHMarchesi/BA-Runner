@@ -1,9 +1,10 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Audio;
 
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
+    public bool HasSFXSource => sfxSource != null;
 
     [Header("Audio Sources")]
     [SerializeField] private AudioSource sfxSource;

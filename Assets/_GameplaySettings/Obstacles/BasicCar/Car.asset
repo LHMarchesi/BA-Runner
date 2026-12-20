@@ -16,3 +16,4 @@ MonoBehaviour:
   defaultPoolSize: 10
   despawnXThreshold: -4500
   spawnSide: 0
+  canBeOvertaken: 1

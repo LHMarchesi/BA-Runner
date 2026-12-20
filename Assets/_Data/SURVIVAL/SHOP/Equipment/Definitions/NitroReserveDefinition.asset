@@ -14,9 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NitroReserveDefinition
   equipmentId: 1
   displayName: Nitro Reserve
-  description: Manual boost that temporarily allows lane changes while accelerating.
+  description: Temporarily increases World Speed while preserving full player control.
   slot: 0
   icon: {fileID: 0}
+  tierPresentation:
+  - description: Temporarily increases World Speed while preserving full player control.
+  - description: Adds a second Nitro charge for another scoring opportunity.
+  - description: Keeps two charges and adds an automatic recharge after its cooldown.
   upgradePrices: 040000000300000005000000
   tiers: []
   nitroTiers:

@@ -17,6 +17,10 @@ MonoBehaviour:
   description: Absorbs a limited number of collisions per run.
   slot: 1
   icon: {fileID: 0}
+  tierPresentation:
+  - description: Absorbs one collision per run.
+  - description: Absorbs two collisions per run.
+  - description: Absorbs three collisions per run.
   upgradePrices: 040000000300000005000000
   tiers: []
   bumperTiers:

@@ -82,7 +82,7 @@ public static class SurvivalShopCatalogFactory
                 "Survival Shop Catalog",
                 "Catalog created/repaired successfully.\n\n" +
                 "5 dedicated equipment definitions and 6 garage colors are assigned.\n" +
-                "Custom prices and tier values are preserved. Previous default Nitro x1.35 values are upgraded to x2.0, and Turbo exit protection is initialized to 0.75s.",
+                "Existing prices, tier values and assigned icons are preserved. Missing Shop tier descriptions are filled from safe defaults.",
                 "OK");
         }
         else
@@ -161,6 +161,7 @@ public static class SurvivalShopCatalogFactory
         definition.slot = GetDefaultSlot(id);
         EnsurePrices(definition, id);
         EnsureTiers(definition, id);
+        EnsureTierPresentation(definition, id);
         return definition;
     }
 
@@ -215,6 +216,86 @@ public static class SurvivalShopCatalogFactory
         target.description = GetDefaultDescription(id);
         target.slot = GetDefaultSlot(id);
         target.upgradePrices = GetDefaultPrices(id);
+        target.tierPresentation = GetDefaultTierPresentation(id);
+    }
+
+    private static void EnsureTierPresentation(SurvivalEquipmentDefinition definition, SurvivalEquipmentId id)
+    {
+        List<SurvivalEquipmentTierPresentation> defaults = GetDefaultTierPresentation(id);
+        if (definition.tierPresentation == null)
+            definition.tierPresentation = new List<SurvivalEquipmentTierPresentation>();
+
+        while (definition.tierPresentation.Count < 3)
+            definition.tierPresentation.Add(null);
+
+        if (definition.tierPresentation.Count > 3)
+            definition.tierPresentation.RemoveRange(3, definition.tierPresentation.Count - 3);
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (definition.tierPresentation[i] == null)
+                definition.tierPresentation[i] = new SurvivalEquipmentTierPresentation();
+
+            if (string.IsNullOrWhiteSpace(definition.tierPresentation[i].description))
+                definition.tierPresentation[i].description = defaults[i].description;
+        }
+    }
+
+    private static List<SurvivalEquipmentTierPresentation> GetDefaultTierPresentation(SurvivalEquipmentId id)
+    {
+        string[] descriptions;
+        switch (id)
+        {
+            case SurvivalEquipmentId.TurboIgnition:
+                descriptions = new[]
+                {
+                    "Starts the run with a high-speed launch and temporary protection.",
+                    "Extends the opening Turbo burst.",
+                    "Provides the longest opening Turbo burst."
+                };
+                break;
+
+            case SurvivalEquipmentId.NitroReserve:
+                descriptions = new[]
+                {
+                    "Temporarily increases World Speed while preserving full player control.",
+                    "Adds a second Nitro charge for another scoring opportunity.",
+                    "Keeps two charges and adds an automatic recharge after its cooldown."
+                };
+                break;
+
+            case SurvivalEquipmentId.OverchargeEngine:
+                descriptions = new[]
+                {
+                    "Increases the effective distance gained during a run.",
+                    "Further increases effective distance and stage progress.",
+                    "Provides the highest effective-distance bonus."
+                };
+                break;
+
+            case SurvivalEquipmentId.ReinforcedBumper:
+                descriptions = new[]
+                {
+                    "Absorbs one collision per run.",
+                    "Absorbs two collisions per run.",
+                    "Absorbs three collisions per run."
+                };
+                break;
+
+            default:
+                descriptions = new[]
+                {
+                    "Increases the score earned during Survival.",
+                    "Provides a stronger score multiplier.",
+                    "Provides the highest score multiplier."
+                };
+                break;
+        }
+
+        List<SurvivalEquipmentTierPresentation> result = new List<SurvivalEquipmentTierPresentation>();
+        for (int i = 0; i < descriptions.Length; i++)
+            result.Add(new SurvivalEquipmentTierPresentation { description = descriptions[i] });
+        return result;
     }
 
     private static void EnsurePrices(SurvivalEquipmentDefinition definition, SurvivalEquipmentId id)
@@ -518,7 +599,7 @@ public static class SurvivalShopCatalogFactory
         switch (id)
         {
             case SurvivalEquipmentId.TurboIgnition: return "Initial high-speed launch with temporary invulnerability.";
-            case SurvivalEquipmentId.NitroReserve: return "Manual boost that temporarily allows lane changes while accelerating.";
+            case SurvivalEquipmentId.NitroReserve: return "Temporarily increases World Speed while preserving full player control.";
             case SurvivalEquipmentId.OverchargeEngine: return "Increases effective distance, score and stage progression.";
             case SurvivalEquipmentId.ReinforcedBumper: return "Absorbs a limited number of collisions per run.";
             default: return "Multiplies the Survival score.";

@@ -17,6 +17,10 @@ MonoBehaviour:
   description: Initial high-speed launch with temporary invulnerability.
   slot: 0
   icon: {fileID: 0}
+  tierPresentation:
+  - description: Starts the run with a high-speed launch and temporary protection.
+  - description: Extends the opening Turbo burst.
+  - description: Provides the longest opening Turbo burst.
   upgradePrices: 040000000300000005000000
   tiers: []
   turboTiers:
@@ -24,11 +28,14 @@ MonoBehaviour:
     durationSeconds: 3
     worldSpeedMultiplier: 4.5
     grantsInvulnerability: 1
+    postTurboInvulnerabilitySeconds: 0.75
   - level: 2
     durationSeconds: 4
     worldSpeedMultiplier: 4.5
     grantsInvulnerability: 1
+    postTurboInvulnerabilitySeconds: 0.75
   - level: 3
     durationSeconds: 5
     worldSpeedMultiplier: 4.5
     grantsInvulnerability: 1
+    postTurboInvulnerabilitySeconds: 0.75
