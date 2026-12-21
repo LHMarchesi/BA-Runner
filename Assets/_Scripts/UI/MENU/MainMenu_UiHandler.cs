@@ -648,20 +648,6 @@ public class MainMenu_UiHandler : MonoBehaviour
     }
     private void PrepareMainMenu()
     {
-        if (
-            buttons == null ||
-            buttons.Length < 4
-        )
-        {
-            Debug.LogError(
-                "[MainMenu] Main Buttons necesita " +
-                "al menos 4 botones."
-            );
-
-            return;
-        }
-
-
         // HISTORIA: Nueva historia o Continuar según el checkpoint.
         PrepareStoryButton(buttons[0]);
 
@@ -672,18 +658,10 @@ public class MainMenu_UiHandler : MonoBehaviour
         );
 
 
-        // EXIT
-
-        PrepareSceneButton(
-            buttons[2],
-            SceneTransition.transitionTo.Exit
-        );
-
-
         // LEVEL SELECTOR
 
         PrepareSceneButton(
-            buttons[3],
+            buttons[2],
             SceneTransition.transitionTo.LevelSelector
         );
     }

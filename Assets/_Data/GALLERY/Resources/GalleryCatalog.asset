@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 387975e3aebd4c46956bd958ae4a201c, type: 3}
+  m_Name: GalleryCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GalleryCatalog
+  collections:
+  - {fileID: 11400000, guid: 05c53c091ad7223409719c68d63b5db0, type: 2}
+  - {fileID: 11400000, guid: b242b886cde448540953429077cfd7e6, type: 2}
+  - {fileID: 11400000, guid: 806a09a085926b445b9e909fa0a67140, type: 2}
+  - {fileID: 11400000, guid: cd0984c8fcd06b04bb285a0b3bf1ce49, type: 2}
+  - {fileID: 11400000, guid: c3ca291107b25304ab9c02a78be9ca99, type: 2}
+  - {fileID: 11400000, guid: 4b33c32aadc89a6419b39f8c7004be98, type: 2}
+  - {fileID: 11400000, guid: 29b3bd2fe4795794f9854ae03d2ed404, type: 2}
+  - {fileID: 11400000, guid: 0d20fc23e8be6b64184e1fa94c783c31, type: 2}
+  - {fileID: 11400000, guid: 93dbc4e4e746fbc458c8cb2e2f9c3c7a, type: 2}
+  conceptArchive: []
+  placeholderImage: {fileID: 0}
