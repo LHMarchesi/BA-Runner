@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e2a4f6d8a1b4c6f9d0e2a5b7c8d1f30, type: 3}
+  m_Name: Puente_De_La_Mujer_NewGamePlus
+  m_EditorClassIdentifier: Assembly-CSharp::LevelModeDefinition
+  campaignMode: 1
+  isTemplateCopy: 1
+  maxLevelProgression: 100
+  levelMusic: {fileID: 8300000, guid: 4cd78c784ea9eb84b9ff6d7ac8164586, type: 3}
+  stages:
+  - stageName: 
+    speedData: {fileID: 11400000, guid: a5f14f9e38b6aae489cd0b9d94ab2934, type: 2}
+    waveConfig: {fileID: 11400000, guid: 22a0da23eef0a564c86b85157876404c, type: 2}
+    progressionRequired: 0
+    displayedSpeed: 110
+    environment: {fileID: 0}
+  starRequirements:
+  - stars: 5
+    maxTime: 32
+  - stars: 4
+    maxTime: 35
+  - stars: 3
+    maxTime: 40
+  - stars: 2
+    maxTime: 45
+  - stars: 1
+    maxTime: 60
+  introDialogueGraph: {fileID: 0}
+  outroDialogueGraph: {fileID: 0}
+  introMusic: {fileID: 8300000, guid: f2946434619dcde41b0c99ffa4ffc2e4, type: 3}
+  outroMusic: {fileID: 8300000, guid: f2946434619dcde41b0c99ffa4ffc2e4, type: 3}

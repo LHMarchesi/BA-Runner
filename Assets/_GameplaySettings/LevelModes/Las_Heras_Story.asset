@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e2a4f6d8a1b4c6f9d0e2a5b7c8d1f30, type: 3}
+  m_Name: Las_Heras_Story
+  m_EditorClassIdentifier: Assembly-CSharp::LevelModeDefinition
+  campaignMode: 0
+  isTemplateCopy: 0
+  maxLevelProgression: 100
+  levelMusic: {fileID: 8300000, guid: 3ee6b51629c440944be0d8d9c9985483, type: 3}
+  stages:
+  - stageName: 
+    speedData: {fileID: 11400000, guid: ff98cf3aa638e934aab866d252848f99, type: 2}
+    waveConfig: {fileID: 11400000, guid: 4e28dcd52b89c1541986b8afe9a55408, type: 2}
+    progressionRequired: 0
+    displayedSpeed: 60
+    environment: {fileID: 0}
+  starRequirements:
+  - stars: 5
+    maxTime: 32
+  - stars: 4
+    maxTime: 35
+  - stars: 3
+    maxTime: 40
+  - stars: 2
+    maxTime: 45
+  - stars: 1
+    maxTime: 60
+  introDialogueGraph: {fileID: 3965311268370046156, guid: 3bc48d129eff5864988bccba9c116fa2, type: 3}
+  outroDialogueGraph: {fileID: 3965311268370046156, guid: 99c455c43e1703c40aff9b9fc88db053, type: 3}
+  introMusic: {fileID: 8300000, guid: be739aa7ad5a0bc47b88ae5adc8a8ab9, type: 3}
+  outroMusic: {fileID: 8300000, guid: be739aa7ad5a0bc47b88ae5adc8a8ab9, type: 3}

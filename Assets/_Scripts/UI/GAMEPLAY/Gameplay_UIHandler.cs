@@ -37,6 +37,9 @@ public class Gameplay_UIHandler : MonoBehaviour
     [SerializeField, Min(0.05f)] private float newStarRevealDuration = 0.38f;
     [SerializeField, Min(0f)] private float delayBetweenNewStars = 0.48f;
     [SerializeField, Min(0.05f)] private float finalStarCelebrationDuration = 0.34f;
+    [Header("New Game Plus Star Visuals")]
+    [Tooltip("Tint used for stars revealed during a New Game Plus run.")]
+    [SerializeField] private Color newGamePlusStarColor = new Color(0.66f, 0.39f, 0.96f, 1f);
     [Header("New Score Feedback")]
     [Tooltip("Punch scale applied to the NEW SCORE label after setting a new personal best.")]
     [SerializeField, Min(0f)] private float newScorePulseStrength = 0.18f;
@@ -307,7 +310,8 @@ public class Gameplay_UIHandler : MonoBehaviour
         float completionTimeValue,
         bool isNewRecord,
         bool hasRewardReceipt,
-        StarLevelRewardReceipt rewardReceipt)
+        StarLevelRewardReceipt rewardReceipt,
+        bool isNewGamePlusRun)
     {
         if (stars != null)
         {
@@ -347,11 +351,26 @@ public class Gameplay_UIHandler : MonoBehaviour
         int runStarCount = stars != null
             ? Mathf.Clamp(starsEarned, 0, stars.Length)
             : 0;
-        int previouslyOwnedStars = hasRewardReceipt
-            ? Mathf.Clamp(rewardReceipt.PreviouslyClaimedStars, 0, stars != null ? stars.Length : 0)
-            : 0;
+        int previouslyOwnedStars;
+        if (isNewGamePlusRun &&
+            ProgressionManager.Instance != null &&
+            ProgressionManager.Instance.CurrentLevel != null)
+        {
+            previouslyOwnedStars = Mathf.Clamp(
+                ProgressionManager.Instance.GetNewGamePlusStarsForLevel(
+                    ProgressionManager.Instance.CurrentLevel),
+                0,
+                stars != null ? stars.Length : 0);
+        }
+        else
+        {
+            previouslyOwnedStars = hasRewardReceipt
+                ? Mathf.Clamp(rewardReceipt.PreviouslyClaimedStars, 0, stars != null ? stars.Length : 0)
+                : 0;
+        }
 
-        // Show the best known star total and replay the complete pickup sequence,
+        // Show the best known star total in the active track and replay the
+        // complete pickup sequence, even for stars already owned in that track.
         // even for stars already owned from a previous run.
         int starCountToDisplay = Mathf.Max(runStarCount, previouslyOwnedStars);
         if (stars != null)
@@ -379,7 +398,8 @@ public class Gameplay_UIHandler : MonoBehaviour
                 continue;
 
             star.gameObject.SetActive(true);
-            star.color = new Color(1f, 1f, 1f, 0f);
+            Color revealTint = isNewGamePlusRun ? newGamePlusStarColor : Color.white;
+            star.color = new Color(revealTint.r, revealTint.g, revealTint.b, 0f);
             star.transform.localScale = Vector3.zero;
 
             Sequence reveal = DOTween.Sequence().SetUpdate(true);
@@ -525,10 +545,17 @@ public class Gameplay_UIHandler : MonoBehaviour
         SetMobileGameplayControlsActive(false);
         FreezeGameplayWorld();
 
+        bool isNewGamePlusRun =
+            ProgressionManager.Instance != null &&
+            ProgressionManager.Instance.IsNewGamePlusActive;
+
         bool hasRewardReceipt = false;
         StarLevelRewardReceipt rewardReceipt = new StarLevelRewardReceipt();
 
-        if (StarCurrencyManager.Instance != null &&
+        // Story Mode currency receipts must not be reused to present violet NG+
+        // stars. NG+ progress has its own record and visual track.
+        if (!isNewGamePlusRun &&
+            StarCurrencyManager.Instance != null &&
             ProgressionManager.Instance != null &&
             ProgressionManager.Instance.CurrentLevel != null)
         {
@@ -537,9 +564,6 @@ public class Gameplay_UIHandler : MonoBehaviour
                 out rewardReceipt);
         }
 
-        // BalanceChanged may already have displayed the final saved balance.
-        // Rewind the visual counter immediately, before the first rendered frame,
-        // so its step-by-step increase starts in sync with the star reveals.
         if (hasRewardReceipt && currencyHUD != null)
             currencyHUD.BeginRewardPresentation(rewardReceipt.BalanceBefore);
 
@@ -548,7 +572,8 @@ public class Gameplay_UIHandler : MonoBehaviour
             e.completionTime,
             e.isNewRecord,
             hasRewardReceipt,
-            rewardReceipt));
+            rewardReceipt,
+            isNewGamePlusRun));
     }
 
     void OnPlayerDeath(OnPlayerDeathEvent e)

@@ -23,9 +23,125 @@ public class ProgressionManager : MonoBehaviour
     [SerializeField] private string cinematicsSceneName = "CinematicsScene";
     [SerializeField] private string creditsSceneName = "Credits";
 
-    public Level_Scriptable CurrentLevel { get; private set; }
+    public Level_Scriptable CurrentLevel
+    {
+        get => ActiveProgress.currentLevel;
+        private set => ActiveProgress.currentLevel = value;
+    }
 
-    [Header("Story Checkpoint (Runtime)")]
+    /// <summary>True after the player has explicitly started the NG+ campaign.</summary>
+    public bool IsNewGamePlusStarted => newGamePlusProgress.isStarted;
+
+    /// <summary>True after the NG+ route graph reaches its final Credits transition.</summary>
+    public bool IsNewGamePlusCampaignCompleted => newGamePlusProgress.isCampaignCompleted;
+
+    /// <summary>Returns whether the requested campaign has a valid narrative checkpoint.</summary>
+    public bool HasCheckpointForCampaign(CampaignMode mode)
+    {
+        CampaignProgressState campaign = GetProgress(mode);
+        return campaign != null &&
+               campaign.checkpointStage != StoryCheckpointStage.None &&
+               campaign.currentLevel != null &&
+               !string.IsNullOrWhiteSpace(campaign.checkpointLevelID);
+    }
+
+    /// <summary>Returns the checkpoint stage without changing the active campaign.</summary>
+    public StoryCheckpointStage GetCheckpointStageForCampaign(CampaignMode mode)
+    {
+        return GetProgress(mode).checkpointStage;
+    }
+
+    public CampaignMode ActiveCampaignMode =>
+        IsNewGamePlusActive ? CampaignMode.NewGamePlus : CampaignMode.Story;
+
+    private sealed class CampaignProgressState
+    {
+        public Level_Scriptable currentLevel;
+        public readonly HashSet<string> activeFlags = new HashSet<string>();
+        public int activeFlagsRevision;
+        public readonly HashSet<string> discoveredLevelIDs = new HashSet<string>();
+        public readonly HashSet<string> completedLevelIDs = new HashSet<string>();
+        public StoryCheckpointStage checkpointStage = StoryCheckpointStage.None;
+        public string checkpointLevelID = string.Empty;
+        public string checkpointNodeID = string.Empty;
+        public float checkpointRemainingDelay;
+        public bool checkpointDialogueEnded;
+        public float pendingCompletionTime = -1f;
+        public bool isStarted;
+        public bool isCampaignCompleted;
+    }
+
+    private readonly CampaignProgressState storyProgress = new CampaignProgressState();
+    private readonly CampaignProgressState newGamePlusProgress = new CampaignProgressState();
+
+    private CampaignProgressState ActiveProgress =>
+        IsNewGamePlusActive ? newGamePlusProgress : storyProgress;
+
+    private CampaignProgressState GetProgress(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? newGamePlusProgress : storyProgress;
+
+    // Compatibility aliases: existing gameplay/dialogue callers always operate on the active campaign.
+    private HashSet<string> _activeFlags => ActiveProgress.activeFlags;
+    private int _activeFlagsRevision
+    {
+        get => ActiveProgress.activeFlagsRevision;
+        set => ActiveProgress.activeFlagsRevision = value;
+    }
+    private HashSet<string> _discoveredLevelIDs => ActiveProgress.discoveredLevelIDs;
+    private HashSet<string> _completedLevelIDs => ActiveProgress.completedLevelIDs;
+    private StoryCheckpointStage storyCheckpointStage
+    {
+        get => ActiveProgress.checkpointStage;
+        set => ActiveProgress.checkpointStage = value;
+    }
+    private string storyCheckpointLevelID
+    {
+        get => ActiveProgress.checkpointLevelID;
+        set => ActiveProgress.checkpointLevelID = value;
+    }
+    private string storyCheckpointNodeID
+    {
+        get => ActiveProgress.checkpointNodeID;
+        set => ActiveProgress.checkpointNodeID = value;
+    }
+    private float storyCheckpointRemainingDelay
+    {
+        get => ActiveProgress.checkpointRemainingDelay;
+        set => ActiveProgress.checkpointRemainingDelay = value;
+    }
+    private bool storyCheckpointDialogueEnded
+    {
+        get => ActiveProgress.checkpointDialogueEnded;
+        set => ActiveProgress.checkpointDialogueEnded = value;
+    }
+
+    /// <summary>
+    /// Campaign-specific gameplay configuration for the active level.
+    /// Null means the level is still using its legacy fields as a compatibility fallback.
+    /// </summary>
+    public LevelModeDefinition CurrentModeDefinition =>
+        GetModeDefinition(CurrentLevel, IsNewGamePlusActive ? CampaignMode.NewGamePlus : CampaignMode.Story);
+
+    public LevelModeDefinition GetModeDefinition(Level_Scriptable level, CampaignMode mode)
+    {
+        return level != null ? level.GetModeDefinition(mode) : null;
+    }
+
+    public int GetStarsForTimeInActiveMode(Level_Scriptable level, float completionTime)
+    {
+        if (level == null)
+            return 0;
+
+        LevelModeDefinition definition = GetModeDefinition(
+            level,
+            IsNewGamePlusActive ? CampaignMode.NewGamePlus : CampaignMode.Story);
+
+        return definition != null
+            ? definition.GetStarsForTime(completionTime)
+            : level.GetStarsForTime(completionTime);
+    }
+
+    [Header("Active Campaign Checkpoint (Runtime)")]
     public bool HasStoryCheckpoint => storyCheckpointStage != StoryCheckpointStage.None;
     public StoryCheckpointStage StoryStage => storyCheckpointStage;
     public string StoryCheckpointLevelID => storyCheckpointLevelID;
@@ -33,21 +149,20 @@ public class ProgressionManager : MonoBehaviour
     public float StoryCheckpointRemainingDelay => storyCheckpointRemainingDelay;
     public bool StoryCheckpointDialogueEnded => storyCheckpointDialogueEnded;
 
-    private StoryCheckpointStage storyCheckpointStage = StoryCheckpointStage.None;
-    private string storyCheckpointLevelID = string.Empty;
-    private string storyCheckpointNodeID = string.Empty;
-    private float storyCheckpointRemainingDelay;
-    private bool storyCheckpointDialogueEnded;
-
-    private readonly HashSet<string> _activeFlags = new HashSet<string>();
-    private int _activeFlagsRevision;
-    private readonly HashSet<string> _discoveredLevelIDs = new HashSet<string>();
-    private readonly HashSet<string> _completedLevelIDs = new HashSet<string>();
-
     private readonly Dictionary<string, int> _bestStarsByLevelID = new Dictionary<string, int>();
     private readonly Dictionary<string, float> _bestTimeByLevelID = new Dictionary<string, float>();
 
-    private float _pendingCompletionTime = -1f;
+    // New Game Plus records are kept separately so violet stars never overwrite
+    // the player's normal Story Mode records.
+    private readonly Dictionary<string, int> _newGamePlusBestStarsByLevelID = new Dictionary<string, int>();
+    private readonly Dictionary<string, float> _newGamePlusBestTimeByLevelID = new Dictionary<string, float>();
+    public bool IsNewGamePlusActive { get; private set; }
+
+    private float _pendingCompletionTime
+    {
+        get => ActiveProgress.pendingCompletionTime;
+        set => ActiveProgress.pendingCompletionTime = value;
+    }
 
     private const string CurrentLevelKey = "CurrentLevel";
     private const string ActiveFlagsKey = "ActiveFlags";
@@ -56,15 +171,50 @@ public class ProgressionManager : MonoBehaviour
     private const string CompletedLevelsKey = "CompletedLevels";
     private const string BestStarsKey = "BestStars";
     private const string BestTimesKey = "BestTimes";
-    private const string StoryCheckpointStageKey = "StoryCheckpointStage";
-    private const string StoryCheckpointLevelKey = "StoryCheckpointLevel";
-    private const string StoryCheckpointNodeKey = "StoryCheckpointNode";
-    private const string StoryCheckpointDelayKey = "StoryCheckpointDelay";
-    private const string StoryCheckpointDialogueEndedKey = "StoryCheckpointDialogueEnded";
+    private const string NewGamePlusBestStarsKey = "NewGamePlusBestStars";
+    private const string NewGamePlusBestTimesKey = "NewGamePlusBestTimes";
+    private const string NewGamePlusActiveKey = "NewGamePlusActive";
+    private const string NewGamePlusStartedKey = "NewGamePlus_Started";
+    private const string NewGamePlusCampaignCompletedKey = "NewGamePlus_CampaignCompleted";
+    private const string NewGamePlusCurrentLevelKey = "NewGamePlus_CurrentLevel";
+    private const string NewGamePlusActiveFlagsKey = "NewGamePlus_ActiveFlags";
+    private const string NewGamePlusActiveFlagsRevisionKey = "NewGamePlus_ActiveFlagsRevision";
+    private const string NewGamePlusDiscoveredLevelsKey = "NewGamePlus_DiscoveredLevels";
+    private const string NewGamePlusCompletedLevelsKey = "NewGamePlus_CompletedLevels";
+    private const string NewGamePlusCheckpointPrefix = "NewGamePlus_Checkpoint_";
+    private const string NewGamePlusAutoSavePrefix = "NewGamePlus_AutoSave_";
+    private const string NewGamePlusQuickSavePrefix = "NewGamePlus_QuickSave_";
 
     // Independent narrative save slots.
     private const string AutoSavePrefix = "StoryAutoSave_";
     private const string QuickSavePrefix = "StoryQuickSave_";
+
+    private string GetCurrentLevelKey(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusCurrentLevelKey : CurrentLevelKey;
+
+    private string GetActiveFlagsKey(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusActiveFlagsKey : ActiveFlagsKey;
+
+    private string GetActiveFlagsRevisionKey(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusActiveFlagsRevisionKey : ActiveFlagsRevisionKey;
+
+    private string GetDiscoveredLevelsKey(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusDiscoveredLevelsKey : DiscoveredLevelsKey;
+
+    private string GetCompletedLevelsKey(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusCompletedLevelsKey : CompletedLevelsKey;
+
+    private string GetCheckpointPrefix(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusCheckpointPrefix : "StoryCheckpoint";
+
+    private string GetAutoSavePrefix(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusAutoSavePrefix : AutoSavePrefix;
+
+    private string GetQuickSavePrefix(CampaignMode mode) =>
+        mode == CampaignMode.NewGamePlus ? NewGamePlusQuickSavePrefix : QuickSavePrefix;
+
+    private string GetCheckpointKey(CampaignMode mode, string suffix) =>
+        GetCheckpointPrefix(mode) + suffix;
 
 
     public bool RegisterLevelCompletionTime(
@@ -80,11 +230,6 @@ public class ProgressionManager : MonoBehaviour
             return false;
         }
 
-        // Keep the runtime value for the later narrative AdvanceLevel() call,
-        // but commit the permanent result immediately so a quit/relaunch cannot
-        // lose the stars earned during this gameplay session.
-        _pendingCompletionTime = completionTime;
-
         string levelID = level.LevelID;
         if (string.IsNullOrWhiteSpace(levelID))
         {
@@ -92,65 +237,102 @@ public class ProgressionManager : MonoBehaviour
             return false;
         }
 
-        string key = GetBestTimeKey(level);
+        _pendingCompletionTime = completionTime;
+        bool hadNormalCompletionRecord =
+            _completedLevelIDs.Contains(levelID) ||
+            (_bestStarsByLevelID.TryGetValue(levelID, out int existingStars) && existingStars > 0);
+
         int newTimeMilliseconds = Mathf.Max(1, Mathf.RoundToInt(completionTime * 1000f));
-        bool hasPreviousTime = PlayerPrefs.HasKey(key);
-        int previousTimeMilliseconds = hasPreviousTime
-            ? PlayerPrefs.GetInt(key, 0)
-            : 0;
-        hasPreviousTime = hasPreviousTime && previousTimeMilliseconds > 0;
+        bool isNewRecord;
+        float bestTime;
+        int bestStars;
 
-        bool isNewRecord =
-            !hasPreviousTime ||
-            newTimeMilliseconds < previousTimeMilliseconds;
-
-        int bestTimeMilliseconds = hasPreviousTime
-            ? Mathf.Min(previousTimeMilliseconds, newTimeMilliseconds)
-            : newTimeMilliseconds;
-
-        if (isNewRecord)
-            PlayerPrefs.SetInt(key, newTimeMilliseconds);
-
-        float bestTime = bestTimeMilliseconds / 1000f;
-
-        // Reconcile with the serialized dictionary too. The per-level PlayerPrefs
-        // key is retained for backwards compatibility with existing saves.
-        if (_bestTimeByLevelID.TryGetValue(levelID, out float savedDictionaryTime) &&
-            savedDictionaryTime > 0f &&
-            !float.IsNaN(savedDictionaryTime) &&
-            !float.IsInfinity(savedDictionaryTime))
+        if (IsNewGamePlusActive)
         {
-            bestTime = Mathf.Min(bestTime, savedDictionaryTime);
+            bool hasPreviousTime =
+                _newGamePlusBestTimeByLevelID.TryGetValue(levelID, out float previousTime) &&
+                previousTime > 0f && !float.IsNaN(previousTime) && !float.IsInfinity(previousTime);
+
+            isNewRecord = !hasPreviousTime || completionTime < previousTime;
+            bestTime = hasPreviousTime ? Mathf.Min(previousTime, completionTime) : completionTime;
+            _newGamePlusBestTimeByLevelID[levelID] = bestTime;
+
+            int starsFromBestTime = GetStarsForTimeInActiveMode(level, bestTime);
+            if (!_newGamePlusBestStarsByLevelID.TryGetValue(levelID, out bestStars) ||
+                starsFromBestTime > bestStars)
+            {
+                _newGamePlusBestStarsByLevelID[levelID] = starsFromBestTime;
+            }
+            else
+            {
+                _newGamePlusBestStarsByLevelID.TryGetValue(levelID, out bestStars);
+            }
+        }
+        else
+        {
+            // Only trust legacy per-level time keys when this level already has
+            // an authoritative completion/best-star record. This prevents stale
+            // PlayerPrefs values from making unplayed nodes look completed or
+            // blocking the first genuine score from becoming the new record.
+            bool hasPreviousTime = false;
+            int previousTimeMilliseconds = 0;
+
+            if (hadNormalCompletionRecord)
+            {
+                string key = GetBestTimeKey(level);
+                if (PlayerPrefs.HasKey(key))
+                {
+                    previousTimeMilliseconds = PlayerPrefs.GetInt(key, 0);
+                    hasPreviousTime = previousTimeMilliseconds > 0;
+                }
+
+                if (_bestTimeByLevelID.TryGetValue(levelID, out float savedDictionaryTime) &&
+                    savedDictionaryTime > 0f &&
+                    !float.IsNaN(savedDictionaryTime) &&
+                    !float.IsInfinity(savedDictionaryTime))
+                {
+                    int dictionaryMilliseconds = Mathf.Max(1, Mathf.RoundToInt(savedDictionaryTime * 1000f));
+                    if (!hasPreviousTime || dictionaryMilliseconds < previousTimeMilliseconds)
+                        previousTimeMilliseconds = dictionaryMilliseconds;
+                    hasPreviousTime = true;
+                }
+            }
+
+            isNewRecord = !hasPreviousTime || newTimeMilliseconds < previousTimeMilliseconds;
+            int bestTimeMilliseconds = hasPreviousTime
+                ? Mathf.Min(previousTimeMilliseconds, newTimeMilliseconds)
+                : newTimeMilliseconds;
+
+            bestTime = bestTimeMilliseconds / 1000f;
+            _bestTimeByLevelID[levelID] = bestTime;
+            PlayerPrefs.SetInt(GetBestTimeKey(level), bestTimeMilliseconds);
+
+            int starsFromBestTime = GetStarsForTimeInActiveMode(level, bestTime);
+            if (!_bestStarsByLevelID.TryGetValue(levelID, out bestStars) ||
+                starsFromBestTime > bestStars)
+            {
+                _bestStarsByLevelID[levelID] = starsFromBestTime;
+            }
+            else
+            {
+                _bestStarsByLevelID.TryGetValue(levelID, out bestStars);
+            }
         }
 
-        _bestTimeByLevelID[levelID] = bestTime;
         _completedLevelIDs.Add(levelID);
         _discoveredLevelIDs.Add(levelID);
-
-        // The level selector reads best stars from this dictionary. Previously
-        // it was only populated later by AdvanceLevel(), which could happen
-        // after the player had already closed the game.
-        int starsFromBestTime = level.GetStarsForTime(bestTime);
-        if (!_bestStarsByLevelID.TryGetValue(levelID, out int previousStars) ||
-            starsFromBestTime > previousStars)
-        {
-            _bestStarsByLevelID[levelID] = starsFromBestTime;
-        }
-
-        // In a linear level chain, make the next level selectable immediately.
-        // If the level has conditional variants, defer that choice to the
-        // established dialogue/AdvanceLevel flow so we do not bypass story flags.
         DiscoverNextLevelIfUnambiguous(level);
-
-        // Persist progression in one save operation. The currency manager has
-        // its own idempotent claim record and continues to handle its wallet.
         SaveProgress();
+
+        int recordedStars = IsNewGamePlusActive
+            ? GetNewGamePlusStarsForLevel(level)
+            : GetStarsForLevel(level);
 
         Debug.Log(
             $"[Progression] Resultado guardado: {level.name} | " +
+            $"Modo: {(IsNewGamePlusActive ? "NEW GAME PLUS" : "STORY")} | " +
             $"Mejor tiempo: {bestTime:F2}s | " +
-            $"Mejores estrellas: {_bestStarsByLevelID[levelID]} | " +
-            $"Nuevo récord: {isNewRecord}"
+            $"Mejores estrellas: {recordedStars} | Nuevo récord: {isNewRecord}"
         );
 
         return isNewRecord;
@@ -162,11 +344,17 @@ public class ProgressionManager : MonoBehaviour
     /// </summary>
     private void DiscoverNextLevelIfUnambiguous(Level_Scriptable completedLevel)
     {
-        if (completedLevel == null)
+        DiscoverNextLevelIfUnambiguous(completedLevel, ActiveProgress);
+    }
+
+    private void DiscoverNextLevelIfUnambiguous(
+        Level_Scriptable completedLevel,
+        CampaignProgressState campaign)
+    {
+        if (completedLevel == null || campaign == null)
             return;
 
         bool hasConditionalVariants = false;
-
         if (completedLevel.Variants != null)
         {
             foreach (LevelVariant variant in completedLevel.Variants)
@@ -176,41 +364,101 @@ public class ProgressionManager : MonoBehaviour
                     continue;
 
                 hasConditionalVariants = true;
-
-                if (AllFlagsActive(variant.RequiredFlags))
+                if (AllFlagsActive(variant.RequiredFlags, campaign))
                 {
-                    _discoveredLevelIDs.Add(variant.NextLevel.LevelID);
+                    campaign.discoveredLevelIDs.Add(variant.NextLevel.LevelID);
                     return;
                 }
             }
         }
 
         if (!hasConditionalVariants && completedLevel.DefaultNextLevel != null)
-            _discoveredLevelIDs.Add(completedLevel.DefaultNextLevel.LevelID);
+            campaign.discoveredLevelIDs.Add(completedLevel.DefaultNextLevel.LevelID);
     }
 
-    public bool TryGetBestLevelTime(
-    Level_Scriptable level,
-    out float bestTime
-)
+    public bool TryGetBestLevelTime(Level_Scriptable level, out float bestTime)
+    {
+        return TryGetBestTimeForCampaign(level, CampaignMode.Story, out bestTime);
+    }
+
+    public bool TryGetBestNewGamePlusLevelTime(Level_Scriptable level, out float bestTime)
+    {
+        return TryGetBestTimeForCampaign(level, CampaignMode.NewGamePlus, out bestTime);
+    }
+
+    public bool TryGetBestTimeForCampaign(Level_Scriptable level, CampaignMode mode, out float bestTime)
     {
         bestTime = 0f;
-
         if (level == null)
             return false;
 
-        string key = GetBestTimeKey(level);
-
-        if (!PlayerPrefs.HasKey(key))
+        CampaignProgressState campaign = GetProgress(mode);
+        if (!campaign.completedLevelIDs.Contains(level.LevelID))
             return false;
 
-        int milliseconds =
-            PlayerPrefs.GetInt(key);
+        float candidate = float.PositiveInfinity;
+        Dictionary<string, float> times = mode == CampaignMode.NewGamePlus
+            ? _newGamePlusBestTimeByLevelID
+            : _bestTimeByLevelID;
 
-        bestTime =
-            milliseconds / 1000f;
+        if (times.TryGetValue(level.LevelID, out float savedTime) &&
+            savedTime > 0f && !float.IsNaN(savedTime) && !float.IsInfinity(savedTime))
+        {
+            candidate = savedTime;
+        }
 
+        if (mode == CampaignMode.Story)
+        {
+            string key = GetBestTimeKey(level);
+            if (PlayerPrefs.HasKey(key))
+            {
+                int milliseconds = PlayerPrefs.GetInt(key, 0);
+                if (milliseconds > 0)
+                    candidate = Mathf.Min(candidate, milliseconds / 1000f);
+            }
+        }
+
+        if (float.IsInfinity(candidate))
+            return false;
+
+        bestTime = candidate;
         return true;
+    }
+
+    public int GetStarsForCampaign(Level_Scriptable level, CampaignMode mode)
+    {
+        if (level == null)
+            return 0;
+
+        Dictionary<string, int> stars = mode == CampaignMode.NewGamePlus
+            ? _newGamePlusBestStarsByLevelID
+            : _bestStarsByLevelID;
+
+        return stars.TryGetValue(level.LevelID, out int value)
+            ? Mathf.Clamp(value, 0, 5)
+            : 0;
+    }
+
+    public float GetBestTimeForCampaign(Level_Scriptable level, CampaignMode mode)
+    {
+        return TryGetBestTimeForCampaign(level, mode, out float bestTime)
+            ? bestTime
+            : Mathf.Infinity;
+    }
+
+    public Level_Scriptable GetCurrentLevelForCampaign(CampaignMode mode)
+    {
+        return GetProgress(mode).currentLevel;
+    }
+
+    public bool IsCampaignStarted(CampaignMode mode)
+    {
+        return GetProgress(mode).isStarted;
+    }
+
+    public bool IsCampaignCompleted(CampaignMode mode)
+    {
+        return GetProgress(mode).isCampaignCompleted;
     }
 
     private string GetBestTimeKey(
@@ -227,12 +475,13 @@ public class ProgressionManager : MonoBehaviour
 
         if (_pendingCompletionTime >= 0f)
         {
-            return CurrentLevel.GetStarsForTime(
+            return GetStarsForTimeInActiveMode(
+                CurrentLevel,
                 _pendingCompletionTime
             );
         }
 
-        return GetStarsForLevel(CurrentLevel);
+        return GetStarsForCampaign(CurrentLevel, ActiveCampaignMode);
     }
     // ── Unity ────────────────────────────────────────────────────────────────
 
@@ -433,10 +682,12 @@ public class ProgressionManager : MonoBehaviour
 
     public bool IsLevelDiscovered(Level_Scriptable level)
     {
-        if (level == null)
-            return false;
+        return IsLevelDiscovered(level, ActiveCampaignMode);
+    }
 
-        return _discoveredLevelIDs.Contains(level.LevelID);
+    public bool IsLevelDiscovered(Level_Scriptable level, CampaignMode mode)
+    {
+        return level != null && GetProgress(mode).discoveredLevelIDs.Contains(level.LevelID);
     }
 
     public void DiscoverLevel(Level_Scriptable level)
@@ -451,12 +702,17 @@ public class ProgressionManager : MonoBehaviour
         SaveProgress();
     }
 
-    private void DiscoverStartingLevelIfNeeded()
+    private void DiscoverStartingLevelIfNeeded(CampaignProgressState campaign)
     {
-        if (startingLevel == null)
+        if (startingLevel == null || campaign == null)
             return;
 
-        _discoveredLevelIDs.Add(startingLevel.LevelID);
+        campaign.discoveredLevelIDs.Add(startingLevel.LevelID);
+    }
+
+    private void DiscoverStartingLevelIfNeeded()
+    {
+        DiscoverStartingLevelIfNeeded(ActiveProgress);
     }
 
     // ── Developer tools ──────────────────────────────────────────────────────
@@ -500,7 +756,11 @@ public class ProgressionManager : MonoBehaviour
             return 0;
         }
 
-        StarCurrencyManager currency = StarCurrencyManager.Instance;
+        CampaignProgressState campaign = ActiveProgress;
+        Dictionary<string, int> bestStars = IsNewGamePlusActive
+            ? _newGamePlusBestStarsByLevelID
+            : _bestStarsByLevelID;
+        StarCurrencyManager currency = IsNewGamePlusActive ? null : StarCurrencyManager.Instance;
         int newlyCompleted = 0;
 
         foreach (Level_Scriptable level in levels)
@@ -508,24 +768,20 @@ public class ProgressionManager : MonoBehaviour
             if (level == null || string.IsNullOrWhiteSpace(level.LevelID))
                 continue;
 
-            if (_completedLevelIDs.Add(level.LevelID))
+            if (campaign.completedLevelIDs.Add(level.LevelID))
                 newlyCompleted++;
 
-            _discoveredLevelIDs.Add(level.LevelID);
-            _bestStarsByLevelID[level.LevelID] = 5;
+            campaign.discoveredLevelIDs.Add(level.LevelID);
+            bestStars[level.LevelID] = 5;
 
             if (currency != null)
                 currency.TryClaimLevelStars(level.LevelID, 5);
         }
 
         SaveProgress();
-
         Debug.Log(
-            $"[DeveloperConsole] {levels.Count} niveles establecidos en 5 estrellas. " +
-            $"Nuevos completados: {newlyCompleted}.",
-            this
-        );
-
+            $"[DeveloperConsole] {levels.Count} niveles establecidos en 5 estrellas para " +
+            $"{(IsNewGamePlusActive ? "NG+" : "Story Mode")}. Nuevos completados: {newlyCompleted}.", this);
         return levels.Count;
     }
 
@@ -571,113 +827,207 @@ public class ProgressionManager : MonoBehaviour
 
     public bool IsLevelCompleted(Level_Scriptable level)
     {
-        if (level == null)
-            return false;
+        return IsLevelCompleted(level, ActiveCampaignMode);
+    }
 
-        return _completedLevelIDs.Contains(level.LevelID);
+    public bool IsLevelCompleted(Level_Scriptable level, CampaignMode mode)
+    {
+        return level != null && GetProgress(mode).completedLevelIDs.Contains(level.LevelID);
     }
 
     public int GetStarsForLevel(Level_Scriptable level)
     {
-        if (level == null)
-            return 0;
+        return GetStarsForCampaign(level, CampaignMode.Story);
+    }
 
-        if (_bestStarsByLevelID.TryGetValue(level.LevelID, out int stars))
-            return stars;
+    public int GetNewGamePlusStarsForLevel(Level_Scriptable level)
+    {
+        return GetStarsForCampaign(level, CampaignMode.NewGamePlus);
+    }
 
-        return 0;
+    /// <summary>
+    /// New Game Plus unlocks only after every reachable Story level (including
+    /// alternative branches) has been completed with five normal-mode stars.
+    /// </summary>
+    public bool CanUnlockNewGamePlus()
+    {
+        List<Level_Scriptable> allLevels = CollectReachableLevelsForDeveloper();
+        if (allLevels.Count == 0)
+            return false;
+
+        foreach (Level_Scriptable level in allLevels)
+        {
+            if (level == null ||
+                !IsLevelCompleted(level, CampaignMode.Story) ||
+                GetStarsForCampaign(level, CampaignMode.Story) < 5)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Selects which campaign's independent progress is exposed through the legacy active-campaign API.
+    /// This does not start a new campaign; it only changes the active context.
+    /// </summary>
+    public bool TrySetNewGamePlusActive(bool active)
+    {
+        if (active && !CanUnlockNewGamePlus())
+        {
+            Debug.LogWarning(
+                "[Progression] New Game Plus no puede activarse: todavía faltan niveles " +
+                "completados con cinco estrellas normales.", this);
+            return false;
+        }
+
+        IsNewGamePlusActive = active;
+        if (CurrentLevel == null)
+            CurrentLevel = startingLevel;
+
+        // Keep the NG+ starting node selectable as soon as the player enters
+        // the NG+ campaign selector, even before the first run is committed.
+        if (active && startingLevel != null && !newGamePlusProgress.isStarted)
+            newGamePlusProgress.discoveredLevelIDs.Add(startingLevel.LevelID);
+
+        SaveProgress();
+        Debug.Log($"[Progression] Campaña activa: {(active ? "NEW GAME PLUS" : "STORY") }.", this);
+        return true;
+    }
+
+    /// <summary>
+    /// Creates the first NG+ run. Previous NG+ best stars/times are deliberately preserved.
+    /// </summary>
+    public bool StartNewGamePlus()
+    {
+        if (!CanUnlockNewGamePlus())
+        {
+            Debug.LogWarning("[Progression] No se puede iniciar NG+: faltan cinco estrellas de Story Mode en todos los niveles.", this);
+            return false;
+        }
+
+        if (newGamePlusProgress.isStarted && !newGamePlusProgress.isCampaignCompleted)
+        {
+            Debug.LogWarning("[Progression] NG+ ya está iniciado. Continuá desde el último guardado.", this);
+            return false;
+        }
+
+        newGamePlusProgress.activeFlags.Clear();
+        newGamePlusProgress.activeFlagsRevision = 0;
+        newGamePlusProgress.discoveredLevelIDs.Clear();
+        newGamePlusProgress.completedLevelIDs.Clear();
+        newGamePlusProgress.currentLevel = startingLevel;
+        newGamePlusProgress.pendingCompletionTime = -1f;
+        newGamePlusProgress.isStarted = true;
+        newGamePlusProgress.isCampaignCompleted = false;
+        ClearCampaignCheckpoint(CampaignMode.NewGamePlus, false);
+        ClearNarrativeSaves(CampaignMode.NewGamePlus);
+        if (startingLevel != null)
+            newGamePlusProgress.discoveredLevelIDs.Add(startingLevel.LevelID);
+
+        IsNewGamePlusActive = true;
+        SaveProgress();
+        Debug.Log("[Progression] Campaña NG+ iniciada/reiniciada desde el nivel inicial. Récords violetas preservados.", this);
+        return true;
+    }
+
+    /// <summary>Replays a completed NG+ campaign while preserving its best stars and times.</summary>
+    public bool RestartNewGamePlusCampaign()
+    {
+        if (!CanUnlockNewGamePlus() || !newGamePlusProgress.isStarted || !newGamePlusProgress.isCampaignCompleted)
+            return false;
+
+        newGamePlusProgress.activeFlags.Clear();
+        newGamePlusProgress.activeFlagsRevision = 0;
+        newGamePlusProgress.discoveredLevelIDs.Clear();
+        newGamePlusProgress.completedLevelIDs.Clear();
+        newGamePlusProgress.currentLevel = startingLevel;
+        newGamePlusProgress.pendingCompletionTime = -1f;
+        newGamePlusProgress.isCampaignCompleted = false;
+        ClearCampaignCheckpoint(CampaignMode.NewGamePlus, false);
+        ClearNarrativeSaves(CampaignMode.NewGamePlus);
+        if (startingLevel != null)
+            newGamePlusProgress.discoveredLevelIDs.Add(startingLevel.LevelID);
+
+        IsNewGamePlusActive = true;
+        SaveProgress();
+        Debug.Log("[Progression] NG+ reiniciado; los récords violetas se conservaron.", this);
+        return true;
+    }
+
+    public bool TryContinueNewGamePlus()
+    {
+        if (!newGamePlusProgress.isStarted || newGamePlusProgress.isCampaignCompleted)
+            return false;
+
+        IsNewGamePlusActive = true;
+        SaveProgress();
+        return true;
     }
 
     public float GetBestTimeForLevel(Level_Scriptable level)
     {
-        if (level == null)
-            return Mathf.Infinity;
-
-        if (_bestTimeByLevelID.TryGetValue(level.LevelID, out float time))
-            return time;
-
-        return Mathf.Infinity;
+        return GetBestTimeForCampaign(level, CampaignMode.Story);
     }
 
-    public void CompleteLevel(
-       Level_Scriptable level,
-       float completionTime
-   )
+    public float GetBestTimeForActiveCampaign(Level_Scriptable level)
     {
-        if (level == null)
+        return GetBestTimeForCampaign(level, ActiveCampaignMode);
+    }
+
+    public void CompleteLevel(Level_Scriptable level, float completionTime)
+    {
+        if (level == null || string.IsNullOrWhiteSpace(level.LevelID))
         {
-            Debug.LogError(
-                "[Progression] No se puede completar un nivel null."
-            );
-
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(level.LevelID))
-        {
-            Debug.LogError(
-                $"[Progression] El nivel {level.name} no tiene LevelID."
-            );
-
+            Debug.LogError("[Progression] No se puede completar un nivel null o sin LevelID.");
             return;
         }
 
         string levelID = level.LevelID;
-
-        /*
-         * Aunque sea un replay sin tiempo, conservamos el nivel
-         * como completado y descubierto.
-         */
         _completedLevelIDs.Add(levelID);
         _discoveredLevelIDs.Add(levelID);
 
         bool hasValidCompletionTime =
-            completionTime > 0f &&
-            !float.IsNaN(completionTime) &&
-            !float.IsInfinity(completionTime);
+            completionTime > 0f && !float.IsNaN(completionTime) && !float.IsInfinity(completionTime);
 
         if (!hasValidCompletionTime)
         {
             Debug.Log(
-                $"[Progression] {level.name} se está avanzando sin " +
-                $"registrar un tiempo nuevo. Valor: {completionTime}. " +
-                "Se conservarán el tiempo y las estrellas anteriores."
-            );
-
+                $"[Progression] {level.name} se está avanzando sin registrar un tiempo nuevo. " +
+                "Se conservarán los récords anteriores.");
             SaveProgress();
             return;
         }
 
-        int earnedStars =
-            level.GetStarsForTime(completionTime);
-
-        if (!_bestStarsByLevelID.TryGetValue(
-                levelID,
-                out int previousStars
-            ) ||
-            earnedStars > previousStars)
+        int earnedStars = GetStarsForTimeInActiveMode(level, completionTime);
+        if (IsNewGamePlusActive)
         {
-            _bestStarsByLevelID[levelID] =
-                earnedStars;
+            if (!_newGamePlusBestStarsByLevelID.TryGetValue(levelID, out int previousNgStars) ||
+                earnedStars > previousNgStars)
+                _newGamePlusBestStarsByLevelID[levelID] = earnedStars;
+
+            if (!_newGamePlusBestTimeByLevelID.TryGetValue(levelID, out float previousNgTime) ||
+                previousNgTime <= 0f || completionTime < previousNgTime)
+                _newGamePlusBestTimeByLevelID[levelID] = completionTime;
         }
-
-        if (!_bestTimeByLevelID.TryGetValue(
-                levelID,
-                out float previousTime
-            ) ||
-            completionTime < previousTime)
+        else
         {
-            _bestTimeByLevelID[levelID] =
-                completionTime;
+            if (!_bestStarsByLevelID.TryGetValue(levelID, out int previousStars) ||
+                earnedStars > previousStars)
+                _bestStarsByLevelID[levelID] = earnedStars;
+
+            if (!_bestTimeByLevelID.TryGetValue(levelID, out float previousTime) ||
+                previousTime <= 0f || completionTime < previousTime)
+            {
+                _bestTimeByLevelID[levelID] = completionTime;
+                PlayerPrefs.SetInt(GetBestTimeKey(level), Mathf.Max(1, Mathf.RoundToInt(completionTime * 1000f)));
+            }
         }
 
         SaveProgress();
-
         Debug.Log(
             $"[Progression] Nivel completado: {level.name} | " +
-            $"Tiempo: {completionTime:F2} | " +
-            $"Estrellas: {earnedStars}"
-        );
+            $"Modo: {(IsNewGamePlusActive ? "NEW GAME PLUS" : "STORY")} | " +
+            $"Tiempo: {completionTime:F2} | Estrellas: {earnedStars}");
     }
 
     // ── Progresión ───────────────────────────────────────────────────────────
@@ -688,51 +1038,72 @@ public class ProgressionManager : MonoBehaviour
     /// </summary>
     public void StartNewStory()
     {
-        if (_activeFlags.Count > 0)
-        {
-            _activeFlags.Clear();
-            MarkActiveFlagsChanged();
-        }
-        _pendingCompletionTime = -1f;
-        CurrentLevel = startingLevel;
-        ClearStoryCheckpoint(false);
-        ClearNarrativeSaves();
-        DiscoverStartingLevelIfNeeded();
-        SaveProgress();
+        IsNewGamePlusActive = false;
+        storyProgress.activeFlags.Clear();
+        storyProgress.activeFlagsRevision = 0;
+        storyProgress.pendingCompletionTime = -1f;
+        storyProgress.currentLevel = startingLevel;
+        storyProgress.isCampaignCompleted = false;
+        ClearCampaignCheckpoint(CampaignMode.Story, false);
+        ClearNarrativeSaves(CampaignMode.Story);
+        if (startingLevel != null)
+            storyProgress.discoveredLevelIDs.Add(startingLevel.LevelID);
 
-        Debug.Log("[Progression] Nueva historia iniciada. Se conservaron estadísticas y desbloqueos.");
+        SaveProgress();
+        Debug.Log("[Progression] Nueva historia iniciada. Récords y desbloqueos de Story se conservaron.");
     }
 
     public void ResetProgress()
     {
-        if (_activeFlags.Count > 0)
-        {
-            _activeFlags.Clear();
-            MarkActiveFlagsChanged();
-        }
-        _discoveredLevelIDs.Clear();
-        _completedLevelIDs.Clear();
+        ResetCampaignState(storyProgress);
+        ResetCampaignState(newGamePlusProgress);
         _bestStarsByLevelID.Clear();
         _bestTimeByLevelID.Clear();
-
-        _pendingCompletionTime = -1f;
-        ClearStoryCheckpoint(false);
-        ClearNarrativeSaves();
-
-        CurrentLevel = startingLevel;
-
-        DiscoverStartingLevelIfNeeded();
+        _newGamePlusBestStarsByLevelID.Clear();
+        _newGamePlusBestTimeByLevelID.Clear();
+        IsNewGamePlusActive = false;
 
         PlayerPrefs.DeleteKey(CurrentLevelKey);
         PlayerPrefs.DeleteKey(ActiveFlagsKey);
+        PlayerPrefs.DeleteKey(ActiveFlagsRevisionKey);
         PlayerPrefs.DeleteKey(DiscoveredLevelsKey);
         PlayerPrefs.DeleteKey(CompletedLevelsKey);
         PlayerPrefs.DeleteKey(BestStarsKey);
         PlayerPrefs.DeleteKey(BestTimesKey);
+        PlayerPrefs.DeleteKey(NewGamePlusBestStarsKey);
+        PlayerPrefs.DeleteKey(NewGamePlusBestTimesKey);
+        PlayerPrefs.DeleteKey(NewGamePlusActiveKey);
+        PlayerPrefs.DeleteKey(NewGamePlusStartedKey);
+        PlayerPrefs.DeleteKey(NewGamePlusCampaignCompletedKey);
+        DeleteAllCampaignKeys(CampaignMode.Story);
+        DeleteAllCampaignKeys(CampaignMode.NewGamePlus);
         DeletePerLevelBestTimeKeys();
-        _pendingCompletionTime = -1f;
+
+        if (startingLevel != null)
+        {
+            storyProgress.currentLevel = startingLevel;
+            storyProgress.discoveredLevelIDs.Add(startingLevel.LevelID);
+        }
 
         SaveProgress();
+        Debug.Log("[Progression] Progreso completo reiniciado en ambos modos.", this);
+    }
+
+    private void ResetCampaignState(CampaignProgressState campaign)
+    {
+        campaign.currentLevel = startingLevel;
+        campaign.activeFlags.Clear();
+        campaign.activeFlagsRevision = 0;
+        campaign.discoveredLevelIDs.Clear();
+        campaign.completedLevelIDs.Clear();
+        campaign.checkpointStage = StoryCheckpointStage.None;
+        campaign.checkpointLevelID = string.Empty;
+        campaign.checkpointNodeID = string.Empty;
+        campaign.checkpointRemainingDelay = 0f;
+        campaign.checkpointDialogueEnded = false;
+        campaign.pendingCompletionTime = -1f;
+        campaign.isStarted = false;
+        campaign.isCampaignCompleted = false;
     }
 
     public void AdvanceLevel()
@@ -787,6 +1158,7 @@ public class ProgressionManager : MonoBehaviour
 
         if (next == null)
         {
+            ActiveProgress.isCampaignCompleted = true;
             ClearStoryCheckpoint(false);
             ClearNarrativeSaves();
             SaveProgress();
@@ -898,21 +1270,42 @@ public class ProgressionManager : MonoBehaviour
         LoadLevel(level);
     }
 
-    public void LoadLevel(Level_Scriptable level)
+    /// <summary>
+    /// Selects a discovered level in the active campaign and writes a fresh Intro checkpoint,
+    /// without loading a scene. MainMenu can use this before running its normal fade transition.
+    /// </summary>
+    public bool PrepareLevelForLaunch(Level_Scriptable level)
     {
         if (level == null)
-            return;
+        {
+            Debug.LogError("[Progression] No se puede preparar un nivel null.", this);
+            return false;
+        }
 
         if (!IsLevelDiscovered(level))
         {
-            Debug.LogWarning($"Intentaste cargar un nivel no descubierto: {level.name}");
-            return;
+            Debug.LogWarning($"Intentaste cargar un nivel no descubierto en {ActiveCampaignMode}: {level.name}", this);
+            return false;
         }
 
         CurrentLevel = level;
+        if (IsNewGamePlusActive)
+            newGamePlusProgress.isStarted = true;
+
         SaveStoryCheckpoint(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveAutoSave(StoryCheckpointStage.Intro, string.Empty, 0f, false);
         SaveProgress();
+
+        Debug.Log(
+            $"[Progression] Level prepared | Campaign={ActiveCampaignMode} | Level={level.LevelID} | Checkpoint=Intro",
+            this);
+        return true;
+    }
+
+    public void LoadLevel(Level_Scriptable level)
+    {
+        if (!PrepareLevelForLaunch(level))
+            return;
 
         if (GameManager.Instance != null)
         {
@@ -925,158 +1318,157 @@ public class ProgressionManager : MonoBehaviour
 
     private bool AllFlagsActive(List<string> flags)
     {
-        /*
-         * Una variante sin requisitos no debe considerarse una coincidencia.
-         * Para una ruta sin condiciones se debe usar DefaultNextLevel.
-         */
-        if (flags == null || flags.Count == 0)
+        return AllFlagsActive(flags, ActiveProgress);
+    }
+
+    private bool AllFlagsActive(List<string> flags, CampaignProgressState campaign)
+    {
+        if (flags == null || flags.Count == 0 || campaign == null)
             return false;
 
         foreach (string rawFlag in flags)
         {
-            /*
-             * NormalizeFlag elimina espacios al principio y al final.
-             * Por ejemplo:
-             * " NuncaMeDetuveAPensarlo "
-             * pasa a:
-             * "NuncaMeDetuveAPensarlo"
-             */
             string flag = NormalizeFlag(rawFlag);
-
-            /*
-             * Una entrada vacía dentro de RequiredFlags indica
-             * una configuración inválida.
-             */
             if (string.IsNullOrEmpty(flag))
             {
-                Debug.LogWarning(
-                    "[Progression] Se encontró una RequiredFlag vacía."
-                );
-
+                Debug.LogWarning("[Progression] Se encontró una RequiredFlag vacía.");
                 return false;
             }
 
-            if (!_activeFlags.Contains(flag))
-            {
+            if (!campaign.activeFlags.Contains(flag))
                 return false;
-            }
         }
 
         return true;
     }
+
     // ── Persistencia ─────────────────────────────────────────────────────────
 
     // ── Story checkpoint ────────────────────────────────────────────────────
 
-    public bool HasQuickSave => PlayerPrefs.GetInt(QuickSavePrefix + "Exists", 0) == 1;
-    public bool HasAutoSave => PlayerPrefs.GetInt(AutoSavePrefix + "Exists", 0) == 1;
+    public bool HasQuickSave => PlayerPrefs.GetInt(GetQuickSavePrefix(ActiveCampaignMode) + "Exists", 0) == 1;
+    public bool HasAutoSave => PlayerPrefs.GetInt(GetAutoSavePrefix(ActiveCampaignMode) + "Exists", 0) == 1;
 
     public void SaveAutoSave(StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded = false)
     {
-        SaveNarrativeSlot(AutoSavePrefix, stage, nodeID, remainingDelay, dialogueEnded);
+        SaveNarrativeSlot(GetAutoSavePrefix(ActiveCampaignMode), stage, nodeID, remainingDelay, dialogueEnded, "AutoSave");
     }
 
     public void SaveQuickSave(StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded = false)
     {
-        SaveNarrativeSlot(QuickSavePrefix, stage, nodeID, remainingDelay, dialogueEnded);
-        Debug.Log("[Progression] Quick Save guardado.");
+        SaveNarrativeSlot(GetQuickSavePrefix(ActiveCampaignMode), stage, nodeID, remainingDelay, dialogueEnded, "QuickSave");
     }
 
-    private void SaveNarrativeSlot(string prefix, StoryCheckpointStage stage, string nodeID, float remainingDelay, bool dialogueEnded)
+    /// <summary>
+    /// Writes a narrative save slot and synchronizes the active in-memory campaign
+    /// checkpoint. Keeping both representations in sync is essential when the player
+    /// returns to Cinematics in the same app session (without re-running LoadProgress).
+    /// </summary>
+    private void SaveNarrativeSlot(
+        string prefix,
+        StoryCheckpointStage stage,
+        string nodeID,
+        float remainingDelay,
+        bool dialogueEnded,
+        string saveKind)
     {
         if (CurrentLevel == null || string.IsNullOrWhiteSpace(CurrentLevel.LevelID) || stage == StoryCheckpointStage.None)
         {
-            Debug.LogWarning("[Progression] No se pudo guardar: nivel o etapa inválidos.");
+            Debug.LogWarning($"[Progression] {saveKind} rejected: invalid level or checkpoint stage. " +
+                             $"Campaign={ActiveCampaignMode}, Level={CurrentLevel?.LevelID ?? "NULL"}, Stage={stage}");
             return;
         }
 
+        string normalizedNodeID = string.IsNullOrWhiteSpace(nodeID) ? string.Empty : nodeID.Trim();
+        float normalizedDelay = Mathf.Max(0f, remainingDelay);
+        CampaignProgressState campaign = ActiveProgress;
+        CampaignMode mode = ActiveCampaignMode;
+
+        // Save the selected slot (AutoSave or QuickSave).
         PlayerPrefs.SetInt(prefix + "Exists", 1);
         PlayerPrefs.SetInt(prefix + "Stage", (int)stage);
         PlayerPrefs.SetString(prefix + "Level", CurrentLevel.LevelID);
-        PlayerPrefs.SetString(prefix + "Node", nodeID ?? string.Empty);
-        PlayerPrefs.SetFloat(prefix + "Delay", Mathf.Max(0f, remainingDelay));
+        PlayerPrefs.SetString(prefix + "Node", normalizedNodeID);
+        PlayerPrefs.SetFloat(prefix + "Delay", normalizedDelay);
         PlayerPrefs.SetInt(prefix + "Ended", dialogueEnded ? 1 : 0);
-        PlayerPrefs.SetString(prefix + "Flags", SerializeHashSet(_activeFlags));
-        PlayerPrefs.SetInt(prefix + "FlagsRevision", _activeFlagsRevision);
+        PlayerPrefs.SetString(prefix + "Flags", SerializeHashSet(campaign.activeFlags));
+        PlayerPrefs.SetInt(prefix + "FlagsRevision", campaign.activeFlagsRevision);
         PlayerPrefs.SetString(prefix + "Timestamp", System.DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+
+        // Keep the in-memory checkpoint and its PlayerPrefs mirror in sync too.
+        // Previously QuickSave only wrote its slot. The running ProgressionManager
+        // could therefore still hold the empty entry-node checkpoint and resume the
+        // first slide when Cinematics was loaded again in the same session.
+        campaign.checkpointStage = stage;
+        campaign.checkpointLevelID = CurrentLevel.LevelID;
+        campaign.checkpointNodeID = normalizedNodeID;
+        campaign.checkpointRemainingDelay = normalizedDelay;
+        campaign.checkpointDialogueEnded = dialogueEnded;
+        WriteCheckpointPrefs(mode, campaign);
+
         PlayerPrefs.Save();
+        Debug.Log(
+            $"[Progression] {saveKind} synchronized | Campaign={mode} | Level={CurrentLevel.LevelID} | " +
+            $"Stage={stage} | Node={(string.IsNullOrEmpty(normalizedNodeID) ? "<ENTRY>" : normalizedNodeID)} | " +
+            $"Delay={normalizedDelay:F2}s | Ended={dialogueEnded}");
     }
 
-    private void LoadMostRecentNarrativeSlot()
+    private void LoadMostRecentNarrativeSlot(CampaignMode mode)
     {
-        bool hasAuto = PlayerPrefs.GetInt(AutoSavePrefix + "Exists", 0) == 1;
-        bool hasQuick = PlayerPrefs.GetInt(QuickSavePrefix + "Exists", 0) == 1;
-        if (!hasAuto && !hasQuick) return;
+        string autoPrefix = GetAutoSavePrefix(mode);
+        string quickPrefix = GetQuickSavePrefix(mode);
+        bool hasAuto = PlayerPrefs.GetInt(autoPrefix + "Exists", 0) == 1;
+        bool hasQuick = PlayerPrefs.GetInt(quickPrefix + "Exists", 0) == 1;
+        if (!hasAuto && !hasQuick)
+            return;
 
-        long autoTime = hasAuto ? ParseSaveTimestamp(AutoSavePrefix) : long.MinValue;
-        long quickTime = hasQuick ? ParseSaveTimestamp(QuickSavePrefix) : long.MinValue;
-        string prefix = quickTime > autoTime ? QuickSavePrefix : AutoSavePrefix;
+        long autoTime = hasAuto ? ParseSaveTimestamp(autoPrefix) : long.MinValue;
+        long quickTime = hasQuick ? ParseSaveTimestamp(quickPrefix) : long.MinValue;
+        // Prefer an explicit manual QuickSave when both slots share the same timestamp.
+        string prefix = hasQuick && (!hasAuto || quickTime >= autoTime) ? quickPrefix : autoPrefix;
+        CampaignProgressState campaign = GetProgress(mode);
 
         string levelID = PlayerPrefs.GetString(prefix + "Level", string.Empty);
         Level_Scriptable savedLevel = FindLevelByIDOrName(levelID);
         if (savedLevel == null)
         {
-            Debug.LogWarning("[Progression] El guardado narrativo apunta a un nivel inexistente: " + levelID);
+            Debug.LogWarning($"[Progression] El guardado narrativo {mode} apunta a un nivel inexistente: {levelID}");
             return;
         }
 
-        CurrentLevel = savedLevel;
-
+        campaign.currentLevel = savedLevel;
         string slotFlags = PlayerPrefs.GetString(prefix + "Flags", string.Empty);
         int slotFlagsRevision = PlayerPrefs.GetInt(prefix + "FlagsRevision", -1);
-        bool hasGlobalFlagsRevision = PlayerPrefs.HasKey(ActiveFlagsRevisionKey);
-        bool hasLegacyGlobalFlags = PlayerPrefs.HasKey(ActiveFlagsKey);
+        string globalRevisionKey = GetActiveFlagsRevisionKey(mode);
+        string globalFlagsKey = GetActiveFlagsKey(mode);
+        bool hasGlobalFlagsRevision = PlayerPrefs.HasKey(globalRevisionKey);
+        bool hasLegacyGlobalFlags = PlayerPrefs.HasKey(globalFlagsKey);
 
         if (hasGlobalFlagsRevision)
         {
-            // The slot is authoritative only when it contains a newer flag set.
-            // Equal or older revisions keep the global flags already loaded.
-            if (slotFlagsRevision > _activeFlagsRevision)
+            if (slotFlagsRevision > campaign.activeFlagsRevision)
             {
-                _activeFlags.Clear();
-                DeserializeHashSet(slotFlags, _activeFlags);
-                _activeFlagsRevision = slotFlagsRevision;
-
-                Debug.Log(
-                    $"[Progression] Flags restauradas desde {prefix} " +
-                    $"(revisión {slotFlagsRevision})."
-                );
-            }
-            else
-            {
-                Debug.Log(
-                    $"[Progression] Flags globales conservadas " +
-                    $"(revisión {_activeFlagsRevision}); snapshot {prefix} " +
-                    $"(revisión {slotFlagsRevision}) no es más reciente."
-                );
+                campaign.activeFlags.Clear();
+                DeserializeHashSet(slotFlags, campaign.activeFlags);
+                campaign.activeFlagsRevision = slotFlagsRevision;
             }
         }
         else if (!hasLegacyGlobalFlags)
         {
-            // Very old saves may contain only the slot snapshot and no global key.
-            _activeFlags.Clear();
-            DeserializeHashSet(slotFlags, _activeFlags);
-            _activeFlagsRevision = Mathf.Max(0, slotFlagsRevision);
-        }
-        else
-        {
-            // Legacy compatibility: ActiveFlags was saved by ApplyChoice before
-            // this revision system existed. Prefer it over a possibly stale slot.
-            Debug.Log(
-                "[Progression] Save narrativo antiguo detectado. " +
-                "Se preservan las flags globales para evitar sobrescrituras."
-            );
+            campaign.activeFlags.Clear();
+            DeserializeHashSet(slotFlags, campaign.activeFlags);
+            campaign.activeFlagsRevision = Mathf.Max(0, slotFlagsRevision);
         }
 
-        storyCheckpointStage = (StoryCheckpointStage)PlayerPrefs.GetInt(prefix + "Stage", 0);
-        storyCheckpointLevelID = savedLevel.LevelID;
-        storyCheckpointNodeID = PlayerPrefs.GetString(prefix + "Node", string.Empty);
-        storyCheckpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(prefix + "Delay", 0f));
-        storyCheckpointDialogueEnded = PlayerPrefs.GetInt(prefix + "Ended", 0) == 1;
-        WriteStoryCheckpointPrefs();
+        campaign.checkpointStage = (StoryCheckpointStage)PlayerPrefs.GetInt(prefix + "Stage", 0);
+        campaign.checkpointLevelID = savedLevel.LevelID;
+        campaign.checkpointNodeID = PlayerPrefs.GetString(prefix + "Node", string.Empty);
+        campaign.checkpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(prefix + "Delay", 0f));
+        campaign.checkpointDialogueEnded = PlayerPrefs.GetInt(prefix + "Ended", 0) == 1;
+        WriteCheckpointPrefs(mode, campaign);
         SaveProgress();
 
-        Debug.Log("[Progression] Continue cargará " + (prefix == QuickSavePrefix ? "Quick Save" : "Auto Save") + ".");
+        Debug.Log($"[Progression] Continue {mode} cargará {(prefix == quickPrefix ? "Quick Save" : "Auto Save")}.");
     }
 
     private long ParseSaveTimestamp(string prefix)
@@ -1087,7 +1479,12 @@ public class ProgressionManager : MonoBehaviour
 
     public void ClearNarrativeSaves()
     {
-        foreach (string prefix in new[] { AutoSavePrefix, QuickSavePrefix })
+        ClearNarrativeSaves(ActiveCampaignMode);
+    }
+
+    public void ClearNarrativeSaves(CampaignMode mode)
+    {
+        foreach (string prefix in new[] { GetAutoSavePrefix(mode), GetQuickSavePrefix(mode) })
         {
             foreach (string suffix in new[] { "Exists", "Stage", "Level", "Node", "Delay", "Ended", "Flags", "FlagsRevision", "Timestamp" })
                 PlayerPrefs.DeleteKey(prefix + suffix);
@@ -1099,8 +1496,7 @@ public class ProgressionManager : MonoBehaviour
         StoryCheckpointStage stage,
         string nodeID,
         float remainingDelay,
-        bool dialogueEnded = false
-    )
+        bool dialogueEnded = false)
     {
         if (stage == StoryCheckpointStage.None)
         {
@@ -1119,7 +1515,6 @@ public class ProgressionManager : MonoBehaviour
         storyCheckpointNodeID = string.IsNullOrWhiteSpace(nodeID) ? string.Empty : nodeID.Trim();
         storyCheckpointRemainingDelay = Mathf.Max(0f, remainingDelay);
         storyCheckpointDialogueEnded = dialogueEnded;
-
         WriteStoryCheckpointPrefs();
     }
 
@@ -1129,26 +1524,29 @@ public class ProgressionManager : MonoBehaviour
             return;
 
         storyCheckpointRemainingDelay = Mathf.Max(0f, remainingDelay);
-        PlayerPrefs.SetFloat(StoryCheckpointDelayKey, storyCheckpointRemainingDelay);
+        PlayerPrefs.SetFloat(GetCheckpointKey(ActiveCampaignMode, "Delay"), storyCheckpointRemainingDelay);
         PlayerPrefs.Save();
     }
 
     public void ClearStoryCheckpoint(bool saveImmediately = true)
     {
-        storyCheckpointStage = StoryCheckpointStage.None;
-        storyCheckpointLevelID = string.Empty;
-        storyCheckpointNodeID = string.Empty;
-        storyCheckpointRemainingDelay = 0f;
-        storyCheckpointDialogueEnded = false;
+        ClearCampaignCheckpoint(ActiveCampaignMode, saveImmediately);
+    }
 
-        PlayerPrefs.DeleteKey(StoryCheckpointStageKey);
-        PlayerPrefs.DeleteKey(StoryCheckpointLevelKey);
-        PlayerPrefs.DeleteKey(StoryCheckpointNodeKey);
-        PlayerPrefs.DeleteKey(StoryCheckpointDelayKey);
-        PlayerPrefs.DeleteKey(StoryCheckpointDialogueEndedKey);
+    private void ClearCampaignCheckpoint(CampaignMode mode, bool saveImmediately = true)
+    {
+        CampaignProgressState campaign = GetProgress(mode);
+        campaign.checkpointStage = StoryCheckpointStage.None;
+        campaign.checkpointLevelID = string.Empty;
+        campaign.checkpointNodeID = string.Empty;
+        campaign.checkpointRemainingDelay = 0f;
+        campaign.checkpointDialogueEnded = false;
+
+        foreach (string suffix in new[] { "Stage", "Level", "Node", "Delay", "DialogueEnded" })
+            PlayerPrefs.DeleteKey(GetCheckpointKey(mode, suffix));
 
         if (saveImmediately)
-            PlayerPrefs.Save();
+            SaveProgress();
     }
 
     public bool HasCheckpointForStage(StoryCheckpointStage expectedStage)
@@ -1159,106 +1557,151 @@ public class ProgressionManager : MonoBehaviour
 
     private void WriteStoryCheckpointPrefs()
     {
-        PlayerPrefs.SetInt(StoryCheckpointStageKey, (int)storyCheckpointStage);
-        PlayerPrefs.SetString(StoryCheckpointLevelKey, storyCheckpointLevelID ?? string.Empty);
-        PlayerPrefs.SetString(StoryCheckpointNodeKey, storyCheckpointNodeID ?? string.Empty);
-        PlayerPrefs.SetFloat(StoryCheckpointDelayKey, storyCheckpointRemainingDelay);
-        PlayerPrefs.SetInt(StoryCheckpointDialogueEndedKey, storyCheckpointDialogueEnded ? 1 : 0);
+        WriteCheckpointPrefs(ActiveCampaignMode, ActiveProgress);
+    }
+
+    private void WriteCheckpointPrefs(CampaignMode mode, CampaignProgressState campaign)
+    {
+        PlayerPrefs.SetInt(GetCheckpointKey(mode, "Stage"), (int)campaign.checkpointStage);
+        PlayerPrefs.SetString(GetCheckpointKey(mode, "Level"), campaign.checkpointLevelID ?? string.Empty);
+        PlayerPrefs.SetString(GetCheckpointKey(mode, "Node"), campaign.checkpointNodeID ?? string.Empty);
+        PlayerPrefs.SetFloat(GetCheckpointKey(mode, "Delay"), campaign.checkpointRemainingDelay);
+        PlayerPrefs.SetInt(GetCheckpointKey(mode, "DialogueEnded"), campaign.checkpointDialogueEnded ? 1 : 0);
         PlayerPrefs.Save();
     }
 
-    private void LoadStoryCheckpoint()
+    private void LoadStoryCheckpoint(CampaignMode mode)
     {
-        storyCheckpointStage = StoryCheckpointStage.None;
-        storyCheckpointLevelID = string.Empty;
-        storyCheckpointNodeID = string.Empty;
-        storyCheckpointRemainingDelay = 0f;
-        storyCheckpointDialogueEnded = false;
+        CampaignProgressState campaign = GetProgress(mode);
+        campaign.checkpointStage = StoryCheckpointStage.None;
+        campaign.checkpointLevelID = string.Empty;
+        campaign.checkpointNodeID = string.Empty;
+        campaign.checkpointRemainingDelay = 0f;
+        campaign.checkpointDialogueEnded = false;
 
-        int savedStage = PlayerPrefs.GetInt(StoryCheckpointStageKey, 0);
+        int savedStage = PlayerPrefs.GetInt(GetCheckpointKey(mode, "Stage"), 0);
         if (!System.Enum.IsDefined(typeof(StoryCheckpointStage), savedStage) ||
             savedStage == (int)StoryCheckpointStage.None)
             return;
 
-        string savedLevelID = PlayerPrefs.GetString(StoryCheckpointLevelKey, string.Empty);
+        string savedLevelID = PlayerPrefs.GetString(GetCheckpointKey(mode, "Level"), string.Empty);
         Level_Scriptable checkpointLevel = FindLevelByIDOrName(savedLevelID);
         if (checkpointLevel == null)
         {
-            Debug.LogWarning($"[Progression] Checkpoint descartado: no se encontró el nivel '{savedLevelID}'.");
-            ClearStoryCheckpoint();
+            Debug.LogWarning($"[Progression] Checkpoint {mode} descartado: no se encontró el nivel '{savedLevelID}'.");
+            ClearCampaignCheckpoint(mode);
             return;
         }
 
-        storyCheckpointStage = (StoryCheckpointStage)savedStage;
-        storyCheckpointLevelID = checkpointLevel.LevelID;
-        storyCheckpointNodeID = PlayerPrefs.GetString(StoryCheckpointNodeKey, string.Empty);
-        storyCheckpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(StoryCheckpointDelayKey, 0f));
-        storyCheckpointDialogueEnded = PlayerPrefs.GetInt(StoryCheckpointDialogueEndedKey, 0) == 1;
-        CurrentLevel = checkpointLevel;
+        campaign.checkpointStage = (StoryCheckpointStage)savedStage;
+        campaign.checkpointLevelID = checkpointLevel.LevelID;
+        campaign.checkpointNodeID = PlayerPrefs.GetString(GetCheckpointKey(mode, "Node"), string.Empty);
+        campaign.checkpointRemainingDelay = Mathf.Max(0f, PlayerPrefs.GetFloat(GetCheckpointKey(mode, "Delay"), 0f));
+        campaign.checkpointDialogueEnded = PlayerPrefs.GetInt(GetCheckpointKey(mode, "DialogueEnded"), 0) == 1;
+        campaign.currentLevel = checkpointLevel;
     }
 
     public void SaveProgress()
     {
-        if (CurrentLevel != null)
-            PlayerPrefs.SetString(CurrentLevelKey, CurrentLevel.LevelID);
+        SaveCampaignProgress(CampaignMode.Story, storyProgress);
+        SaveCampaignProgress(CampaignMode.NewGamePlus, newGamePlusProgress);
 
-        PlayerPrefs.SetString(ActiveFlagsKey, SerializeHashSet(_activeFlags));
-        PlayerPrefs.SetInt(ActiveFlagsRevisionKey, _activeFlagsRevision);
-        PlayerPrefs.SetString(DiscoveredLevelsKey, SerializeHashSet(_discoveredLevelIDs));
-        PlayerPrefs.SetString(CompletedLevelsKey, SerializeHashSet(_completedLevelIDs));
         PlayerPrefs.SetString(BestStarsKey, SerializeIntDictionary(_bestStarsByLevelID));
         PlayerPrefs.SetString(BestTimesKey, SerializeFloatDictionary(_bestTimeByLevelID));
-
+        PlayerPrefs.SetString(NewGamePlusBestStarsKey, SerializeIntDictionary(_newGamePlusBestStarsByLevelID));
+        PlayerPrefs.SetString(NewGamePlusBestTimesKey, SerializeFloatDictionary(_newGamePlusBestTimeByLevelID));
+        PlayerPrefs.SetInt(NewGamePlusActiveKey, IsNewGamePlusActive ? 1 : 0);
+        PlayerPrefs.SetInt(NewGamePlusStartedKey, newGamePlusProgress.isStarted ? 1 : 0);
+        PlayerPrefs.SetInt(NewGamePlusCampaignCompletedKey, newGamePlusProgress.isCampaignCompleted ? 1 : 0);
         PlayerPrefs.Save();
+    }
+
+    private void SaveCampaignProgress(CampaignMode mode, CampaignProgressState campaign)
+    {
+        if (campaign.currentLevel != null)
+            PlayerPrefs.SetString(GetCurrentLevelKey(mode), campaign.currentLevel.LevelID);
+
+        PlayerPrefs.SetString(GetActiveFlagsKey(mode), SerializeHashSet(campaign.activeFlags));
+        PlayerPrefs.SetInt(GetActiveFlagsRevisionKey(mode), campaign.activeFlagsRevision);
+        PlayerPrefs.SetString(GetDiscoveredLevelsKey(mode), SerializeHashSet(campaign.discoveredLevelIDs));
+        PlayerPrefs.SetString(GetCompletedLevelsKey(mode), SerializeHashSet(campaign.completedLevelIDs));
+        WriteCheckpointPrefs(mode, campaign);
+    }
+
+    private void LoadCampaignProgress(CampaignMode mode, CampaignProgressState campaign)
+    {
+        campaign.activeFlags.Clear();
+        campaign.discoveredLevelIDs.Clear();
+        campaign.completedLevelIDs.Clear();
+        campaign.activeFlagsRevision = Mathf.Max(0, PlayerPrefs.GetInt(GetActiveFlagsRevisionKey(mode), 0));
+
+        DeserializeHashSet(PlayerPrefs.GetString(GetActiveFlagsKey(mode), string.Empty), campaign.activeFlags);
+        DeserializeHashSet(PlayerPrefs.GetString(GetDiscoveredLevelsKey(mode), string.Empty), campaign.discoveredLevelIDs);
+        DeserializeHashSet(PlayerPrefs.GetString(GetCompletedLevelsKey(mode), string.Empty), campaign.completedLevelIDs);
+
+        string savedLevelID = PlayerPrefs.GetString(GetCurrentLevelKey(mode), string.Empty);
+        campaign.currentLevel = FindLevelByIDOrName(savedLevelID);
+        if (campaign.currentLevel == null)
+            campaign.currentLevel = startingLevel;
     }
 
     public void LoadProgress()
     {
-        _activeFlags.Clear();
-        _discoveredLevelIDs.Clear();
-        _completedLevelIDs.Clear();
+        ResetCampaignState(storyProgress);
+        ResetCampaignState(newGamePlusProgress);
         _bestStarsByLevelID.Clear();
         _bestTimeByLevelID.Clear();
+        _newGamePlusBestStarsByLevelID.Clear();
+        _newGamePlusBestTimeByLevelID.Clear();
 
-        DeserializeHashSet(PlayerPrefs.GetString(ActiveFlagsKey, ""), _activeFlags);
-        _activeFlagsRevision = Mathf.Max(0, PlayerPrefs.GetInt(ActiveFlagsRevisionKey, 0));
-        DeserializeHashSet(PlayerPrefs.GetString(DiscoveredLevelsKey, ""), _discoveredLevelIDs);
-        DeserializeHashSet(PlayerPrefs.GetString(CompletedLevelsKey, ""), _completedLevelIDs);
-        DeserializeIntDictionary(PlayerPrefs.GetString(BestStarsKey, ""), _bestStarsByLevelID);
-        DeserializeFloatDictionary(PlayerPrefs.GetString(BestTimesKey, ""), _bestTimeByLevelID);
+        LoadCampaignProgress(CampaignMode.Story, storyProgress);
+        LoadCampaignProgress(CampaignMode.NewGamePlus, newGamePlusProgress);
 
-        if (PlayerPrefs.HasKey(CurrentLevelKey))
+        DeserializeIntDictionary(PlayerPrefs.GetString(BestStarsKey, string.Empty), _bestStarsByLevelID);
+        DeserializeFloatDictionary(PlayerPrefs.GetString(BestTimesKey, string.Empty), _bestTimeByLevelID);
+        DeserializeIntDictionary(PlayerPrefs.GetString(NewGamePlusBestStarsKey, string.Empty), _newGamePlusBestStarsByLevelID);
+        DeserializeFloatDictionary(PlayerPrefs.GetString(NewGamePlusBestTimesKey, string.Empty), _newGamePlusBestTimeByLevelID);
+
+        newGamePlusProgress.isStarted = PlayerPrefs.GetInt(NewGamePlusStartedKey, 0) == 1;
+        newGamePlusProgress.isCampaignCompleted = PlayerPrefs.GetInt(NewGamePlusCampaignCompletedKey, 0) == 1;
+
+        // Legacy combined progression keys are the authoritative Story save. NG+ is selected
+        // on startup only when a campaign was explicitly started by the new isolated system.
+        bool legacyModeFlag = PlayerPrefs.GetInt(NewGamePlusActiveKey, 0) == 1;
+        IsNewGamePlusActive = newGamePlusProgress.isStarted && legacyModeFlag;
+        if (legacyModeFlag && !newGamePlusProgress.isStarted)
         {
-            string savedLevelID = PlayerPrefs.GetString(CurrentLevelKey);
-            CurrentLevel = FindLevelByIDOrName(savedLevelID);
+            Debug.LogWarning(
+                "[Progression] Se encontró el antiguo flag NG+ sin una campaña NG+ aislada. " +
+                "Se conserva el progreso compartido como Story para proteger el guardado existente.", this);
         }
 
-        if (CurrentLevel == null)
-            CurrentLevel = startingLevel;
+        if (storyProgress.currentLevel == null)
+            storyProgress.currentLevel = startingLevel;
+        if (newGamePlusProgress.currentLevel == null)
+            newGamePlusProgress.currentLevel = startingLevel;
 
-        LoadStoryCheckpoint();
-        LoadMostRecentNarrativeSlot();
+        DiscoverStartingLevelIfNeeded(storyProgress);
+        if (newGamePlusProgress.isStarted)
+            DiscoverStartingLevelIfNeeded(newGamePlusProgress);
 
-        DiscoverStartingLevelIfNeeded();
+        LoadStoryCheckpoint(CampaignMode.Story);
+        LoadStoryCheckpoint(CampaignMode.NewGamePlus);
+        LoadMostRecentNarrativeSlot(CampaignMode.Story);
+        if (newGamePlusProgress.isStarted)
+            LoadMostRecentNarrativeSlot(CampaignMode.NewGamePlus);
 
-        if (CurrentLevel != null)
-            _discoveredLevelIDs.Add(CurrentLevel.LevelID);
-
-        // Recover results written by the previous implementation, which saved
-        // only the per-level BestTimes<LevelID> key before AdvanceLevel().
+        // Existing per-level best-time keys remain Story-only and are reconciled without
+        // treating an orphan time as evidence that a level was completed.
         ReconcileSavedLevelResults();
-
-        // Run migration only after reconciliation so legacy per-level time saves
-        // are converted into their corresponding best-star records first.
         StarCurrencyManager.MigrateLegacyBestStars(_bestStarsByLevelID);
 
         SaveProgress();
     }
 
     /// <summary>
-    /// Rebuilds progression from already-saved per-level best-time keys. This
-    /// repairs saves created by versions that persisted the record time but did
-    /// not commit stars/completion until the outro cinematic was advanced.
+    /// Reconciles legacy Story records only. New Game+ records are never inferred from
+    /// legacy per-level time PlayerPrefs because those keys predate campaign separation.
     /// </summary>
     private void ReconcileSavedLevelResults()
     {
@@ -1268,19 +1711,16 @@ public class ProgressionManager : MonoBehaviour
         HashSet<string> visited = new HashSet<string>();
         Queue<Level_Scriptable> queue = new Queue<Level_Scriptable>();
         queue.Enqueue(startingLevel);
-
         int recoveredCount = 0;
 
         while (queue.Count > 0)
         {
             Level_Scriptable level = queue.Dequeue();
-            if (level == null || string.IsNullOrWhiteSpace(level.LevelID) ||
-                !visited.Add(level.LevelID))
+            if (level == null || string.IsNullOrWhiteSpace(level.LevelID) || !visited.Add(level.LevelID))
                 continue;
 
             string levelID = level.LevelID;
-            float bestTime = Mathf.Infinity;
-
+            float bestTime = float.PositiveInfinity;
             string perLevelTimeKey = GetBestTimeKey(level);
             if (PlayerPrefs.HasKey(perLevelTimeKey))
             {
@@ -1290,27 +1730,16 @@ public class ProgressionManager : MonoBehaviour
             }
 
             if (_bestTimeByLevelID.TryGetValue(levelID, out float dictionaryTime) &&
-                dictionaryTime > 0f &&
-                !float.IsNaN(dictionaryTime) &&
-                !float.IsInfinity(dictionaryTime))
-            {
+                dictionaryTime > 0f && !float.IsNaN(dictionaryTime) && !float.IsInfinity(dictionaryTime))
                 bestTime = Mathf.Min(bestTime, dictionaryTime);
-            }
 
-            bool hasBestStars =
-                _bestStarsByLevelID.TryGetValue(levelID, out int savedStars) &&
-                savedStars > 0;
-
-            bool hasCompletionRecord =
-                _completedLevelIDs.Contains(levelID) ||
-                hasBestStars ||
-                !float.IsInfinity(bestTime);
+            bool hasBestStars = _bestStarsByLevelID.TryGetValue(levelID, out int savedStars) && savedStars > 0;
+            bool hasCompletionRecord = storyProgress.completedLevelIDs.Contains(levelID) || hasBestStars;
 
             if (hasCompletionRecord)
             {
-                _discoveredLevelIDs.Add(levelID);
-                _completedLevelIDs.Add(levelID);
-
+                storyProgress.discoveredLevelIDs.Add(levelID);
+                storyProgress.completedLevelIDs.Add(levelID);
                 if (!float.IsInfinity(bestTime))
                 {
                     _bestTimeByLevelID[levelID] = bestTime;
@@ -1319,34 +1748,49 @@ public class ProgressionManager : MonoBehaviour
                         _bestStarsByLevelID[levelID] = starsFromTime;
                 }
 
-                DiscoverNextLevelIfUnambiguous(level);
+                DiscoverNextLevelIfUnambiguous(level, storyProgress);
                 recoveredCount++;
+            }
+            else
+            {
+                _bestTimeByLevelID.Remove(levelID);
             }
 
             if (level.Variants != null)
-            {
                 foreach (LevelVariant variant in level.Variants)
                     if (variant != null && variant.NextLevel != null)
                         queue.Enqueue(variant.NextLevel);
-            }
 
             if (level.DefaultNextLevel != null)
                 queue.Enqueue(level.DefaultNextLevel);
         }
 
         if (recoveredCount > 0)
-        {
-            Debug.Log(
-                $"[Progression] Recuperados {recoveredCount} resultado(s) de nivel " +
-                "desde los guardados de mejor tiempo anteriores."
-            );
-        }
+            Debug.Log($"[Progression] Recuperados {recoveredCount} resultado(s) Story desde los guardados anteriores.");
     }
 
     /// <summary>
     /// Clears the legacy standalone BestTimes<LevelID> preferences on a full
     /// progression reset. These keys are separate from the BestTimes dictionary.
     /// </summary>
+    private void DeleteAllCampaignKeys(CampaignMode mode)
+    {
+        string[] directKeys =
+        {
+            GetCurrentLevelKey(mode), GetActiveFlagsKey(mode), GetActiveFlagsRevisionKey(mode),
+            GetDiscoveredLevelsKey(mode), GetCompletedLevelsKey(mode)
+        };
+        foreach (string key in directKeys)
+            PlayerPrefs.DeleteKey(key);
+
+        foreach (string suffix in new[] { "Stage", "Level", "Node", "Delay", "DialogueEnded" })
+            PlayerPrefs.DeleteKey(GetCheckpointKey(mode, suffix));
+
+        foreach (string prefix in new[] { GetAutoSavePrefix(mode), GetQuickSavePrefix(mode) })
+            foreach (string suffix in new[] { "Exists", "Stage", "Level", "Node", "Delay", "Ended", "Flags", "FlagsRevision", "Timestamp" })
+                PlayerPrefs.DeleteKey(prefix + suffix);
+    }
+
     private void DeletePerLevelBestTimeKeys()
     {
         if (startingLevel == null)

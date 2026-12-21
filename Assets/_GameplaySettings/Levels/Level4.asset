@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level4
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: La Boca
+  storyModeDefinition: {fileID: 11400000, guid: ce37f341cd3ea4449bb8b4422e04aa88, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 13c8d872645f93548bb7916021e37958, type: 2}
   Variants:
   - RequiredFlags:
     - EsTodoLoQueSeHacer
@@ -30,11 +32,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 90c97afc49afb284eb1e7297abdf6ac5, type: 2}
     progressionRequired: 0
     displayedSpeed: 60
-    environment:
-      background: {fileID: 2100000, guid: 4d74597f3744299439f267039cc51ac2, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: fdecb710de99bc84aa68a1e6f865ce2e, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: 3efe71698985ffe4baee42c54b024370, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: 61f16270335bf484896282148c5d1999, type: 2}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 41.1

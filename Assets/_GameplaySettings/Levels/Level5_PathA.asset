@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level5_PathA
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Retiro
+  storyModeDefinition: {fileID: 11400000, guid: 3459731afa6c83b44b5e87dc2d7dfb53, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 7da4ba946e62bdd48b1e6f9fc76d1518, type: 2}
   Variants:
   - RequiredFlags:
     - EvitarHablar
@@ -30,11 +32,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 67979d8252622ba4883dce1b3f821910, type: 2}
     progressionRequired: 0
     displayedSpeed: 80
-    environment:
-      background: {fileID: 2100000, guid: 93669228c753ce0409ed9071fecab364, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: 5aab45e5cc3c24a49bf1267dca0998e0, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: 6acab6c6b957c0042b648c5ac39fb1bf, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: 61f16270335bf484896282148c5d1999, type: 2}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 38.4

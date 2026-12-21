@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level3
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Autopista Gral. Paz
+  storyModeDefinition: {fileID: 11400000, guid: d420d0ef0d1e65c48a8bd5a651a1e684, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: add9e0958a0e60a42bed054b2dd1fcb9, type: 2}
   Variants:
   - RequiredFlags:
     - ConAuto
@@ -30,21 +32,13 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 4e28dcd52b89c1541986b8afe9a55408, type: 2}
     progressionRequired: 0
     displayedSpeed: 90
-    environment:
-      background: {fileID: 2100000, guid: e5f95e7d8916fd04fb73d74ed608a479, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: bb4fb5347a62a3e46a7a80db41a2530c, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: 8a510ae10515db844a57d12ee3c029bf, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: c6fe690c7b9d6aa4fbf5de4578576bb4, type: 2}
+    environment: {fileID: 0}
   - stageName: 
     speedData: {fileID: 11400000, guid: a5f14f9e38b6aae489cd0b9d94ab2934, type: 2}
     waveConfig: {fileID: 11400000, guid: 22ec5a9de548a3947908692e7083a845, type: 2}
     progressionRequired: 0.817
     displayedSpeed: 110
-    environment:
-      background: {fileID: 0}
-      parallaxLayer1: {fileID: 0}
-      parallaxLayer2: {fileID: 0}
-      parallaxLayer3: {fileID: 0}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 41

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e2a4f6d8a1b4c6f9d0e2a5b7c8d1f30, type: 3}
+  m_Name: Plaza_Italia_Story
+  m_EditorClassIdentifier: Assembly-CSharp::LevelModeDefinition
+  campaignMode: 0
+  isTemplateCopy: 0
+  maxLevelProgression: 100
+  levelMusic: {fileID: 8300000, guid: 97367b10cbec9744e8dd4b93f5ee5ded, type: 3}
+  stages:
+  - stageName: 
+    speedData: {fileID: 11400000, guid: 99fcfe5ddf168764ebbb219e3b2a61d6, type: 2}
+    waveConfig: {fileID: 11400000, guid: cc331a6e9f66b7340a745d2e088ef768, type: 2}
+    progressionRequired: 0
+    displayedSpeed: 80
+    environment: {fileID: 0}
+  starRequirements:
+  - stars: 5
+    maxTime: 32
+  - stars: 4
+    maxTime: 35
+  - stars: 3
+    maxTime: 40
+  - stars: 2
+    maxTime: 45
+  - stars: 1
+    maxTime: 60
+  introDialogueGraph: {fileID: 0}
+  outroDialogueGraph: {fileID: 3965311268370046156, guid: bac9e4864b9387948857eba1ac5ac450, type: 3}
+  introMusic: {fileID: 8300000, guid: f2946434619dcde41b0c99ffa4ffc2e4, type: 3}
+  outroMusic: {fileID: 8300000, guid: 0824579bb7d9c094c916b22e330ea551, type: 3}

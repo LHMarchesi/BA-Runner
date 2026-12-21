@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level1
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Constitucion
+  storyModeDefinition: {fileID: 11400000, guid: d5ab2898600743a449c411e090d19828, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 95786f29644d95c49960d2bc9f361d38, type: 2}
   Variants: []
   DefaultNextLevel: {fileID: 11400000, guid: c7341cd0f5e530d48a66d2732a8fb97b, type: 2}
   maxLevelProgession: 110

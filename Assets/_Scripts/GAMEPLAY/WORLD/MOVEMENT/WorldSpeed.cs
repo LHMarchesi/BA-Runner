@@ -23,6 +23,10 @@ public class WorldSpeed : MonoBehaviour
     /// <summary>Temporary speed multiplier applied by Turbo Ignition or Nitro Reserve.</summary>
     public float AbilitySpeedMultiplier { get; private set; } = 1f;
 
+    /// <summary>Diagnostic state used to identify why the world may have zero speed.</summary>
+    public bool HasSpeedData => currentSpeedData != null;
+    public float BaseWorldSpeed => currentSpeedData != null ? currentSpeedData.baseWorldSpeed : 0f;
+
     public bool IsFrozen
     {
         get;

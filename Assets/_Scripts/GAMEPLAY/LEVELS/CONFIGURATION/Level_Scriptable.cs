@@ -24,6 +24,22 @@ public class Level_Scriptable : ScriptableObject
         get { return string.IsNullOrEmpty(levelID) ? name : levelID; }
     }
 
+    [Header("Campaign Mode Definitions")]
+    [Tooltip("Campaign-specific Story data. If empty, the legacy fields below remain the Story fallback.")]
+    [SerializeField] private LevelModeDefinition storyModeDefinition;
+    [Tooltip("Independent New Game+ stages, patterns, scoring thresholds and cinematics.")]
+    [SerializeField] private LevelModeDefinition newGamePlusModeDefinition;
+
+    public LevelModeDefinition StoryModeDefinition => storyModeDefinition;
+    public LevelModeDefinition NewGamePlusModeDefinition => newGamePlusModeDefinition;
+
+    public LevelModeDefinition GetModeDefinition(CampaignMode mode)
+    {
+        return mode == CampaignMode.NewGamePlus
+            ? newGamePlusModeDefinition
+            : storyModeDefinition;
+    }
+
     [Header("Flag Variants")]
     public List<LevelVariant> Variants = new List<LevelVariant>();
     public Level_Scriptable DefaultNextLevel;

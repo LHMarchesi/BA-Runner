@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -15,6 +16,62 @@ public class LevelManager : MonoBehaviour
     private float completionTime;
     private bool levelCompleted;
     private int currentStageIndex;
+    private LevelModeDefinition currentModeDefinition;
+    private bool initializedForCurrentScene;
+
+    private List<LevelStage> ActiveStages
+    {
+        get
+        {
+            if (currentModeDefinition != null &&
+                currentModeDefinition.stages != null &&
+                currentModeDefinition.stages.Count > 0)
+                return currentModeDefinition.stages;
+
+            return currentLevel != null ? currentLevel.stages : null;
+        }
+    }
+
+    private float ActiveMaxProgression
+    {
+        get
+        {
+            if (currentModeDefinition != null && currentModeDefinition.maxLevelProgression > 0f)
+                return currentModeDefinition.maxLevelProgression;
+
+            return currentLevel != null ? currentLevel.maxLevelProgession : 0f;
+        }
+    }
+
+    private EnvironmentProfile ResolveStageEnvironment(LevelStage stage, int stageIndex)
+    {
+        if (stage != null && stage.environment != null)
+            return stage.environment;
+
+        // New Game+ can inherit the Story environment at the matching stage index.
+        // If neither variant has a profile, LevelManager preserves the active environment.
+        if (ProgressionManager.Instance != null &&
+            ProgressionManager.Instance.IsNewGamePlusActive &&
+            currentLevel != null)
+        {
+            LevelModeDefinition storyDefinition =
+                ProgressionManager.Instance.GetModeDefinition(currentLevel, CampaignMode.Story);
+
+            if (storyDefinition != null && storyDefinition.stages != null &&
+                stageIndex >= 0 && stageIndex < storyDefinition.stages.Count)
+            {
+                LevelStage storyStage = storyDefinition.stages[stageIndex];
+                if (storyStage != null && storyStage.environment != null)
+                    return storyStage.environment;
+            }
+
+            // Compatibility fallback for Story content not yet migrated to mode definitions.
+            if (currentLevel.stages != null && stageIndex >= 0 && stageIndex < currentLevel.stages.Count)
+                return currentLevel.stages[stageIndex]?.environment;
+        }
+
+        return null;
+    }
 
     private EventBinding<OnLevelUpdateEvent> onLevelUpdateBinding;
     private EventBinding<OnLevelStartEvent> onLevelStartBinding;
@@ -26,6 +83,7 @@ public class LevelManager : MonoBehaviour
 
     private void OnEnable()
     {
+        initializedForCurrentScene = false;
         onLevelStartBinding = new EventBinding<OnLevelStartEvent>(OnLevelStart);
         EventBus<OnLevelStartEvent>.Register(onLevelStartBinding);
 
@@ -42,6 +100,23 @@ public class LevelManager : MonoBehaviour
             EventBus<OnLevelUpdateEvent>.Deregister(onLevelUpdateBinding);
     }
 
+    private void Start()
+    {
+        // GameplayState normally raises OnLevelStart after the gameplay scene loads.
+        // If this manager missed that event during a scene re-entry (for example,
+        // resuming a Gameplay checkpoint), recover once before RoadSegmentController
+        // begins its first Update (it runs at execution order 100).
+        if (!initializedForCurrentScene &&
+            GameManager.Instance != null &&
+            GameManager.Instance.CurrentState == GameState.Playing)
+        {
+            Debug.LogWarning(
+                "[LevelManager] OnLevelStartEvent was not received before Start. " +
+                "Running the scene-entry initialization fallback.", this);
+            InitializeCurrentLevel("LevelManager.Start fallback");
+        }
+    }
+
     private void OnLevelUpdate(OnLevelUpdateEvent e)
     {
         IncreaseLevelProgression();
@@ -49,13 +124,87 @@ public class LevelManager : MonoBehaviour
         e.levelProgession = levelProgession;
     }
 
+    private SpeedData ResolveStageSpeedData(LevelStage stage, int stageIndex, out string source)
+    {
+        source = "active stage";
+        if (stage != null && IsUsableSpeedData(stage.speedData))
+            return stage.speedData;
+
+        ProgressionManager progression = ProgressionManager.Instance;
+        Level_Scriptable level = currentLevel;
+        if (progression == null || level == null)
+            return null;
+
+        // NG+ stages may intentionally inherit Story speed when their own override is empty.
+        if (progression.IsNewGamePlusActive)
+        {
+            LevelModeDefinition storyDefinition = progression.GetModeDefinition(level, CampaignMode.Story);
+            if (storyDefinition != null && storyDefinition.stages != null &&
+                stageIndex >= 0 && stageIndex < storyDefinition.stages.Count)
+            {
+                LevelStage storyStage = storyDefinition.stages[stageIndex];
+                if (storyStage != null && IsUsableSpeedData(storyStage.speedData))
+                {
+                    source = "Story mode definition fallback";
+                    return storyStage.speedData;
+                }
+            }
+        }
+
+        // Legacy level stages remain the compatibility source for existing Story content
+        // and for template NG+ assets that have not been authored yet.
+        if (level.stages != null && stageIndex >= 0 && stageIndex < level.stages.Count)
+        {
+            LevelStage legacyStage = level.stages[stageIndex];
+            if (legacyStage != null && IsUsableSpeedData(legacyStage.speedData))
+            {
+                source = "legacy Level_Scriptable fallback";
+                return legacyStage.speedData;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsUsableSpeedData(SpeedData speedData)
+    {
+        return speedData != null &&
+               speedData.baseWorldSpeed > 0.0001f &&
+               !float.IsNaN(speedData.baseWorldSpeed) &&
+               !float.IsInfinity(speedData.baseWorldSpeed);
+    }
+
     private void OnLevelStart(OnLevelStartEvent e)
     {
-        Level_Scriptable level = currentLevel;
+        InitializeCurrentLevel("OnLevelStartEvent");
+    }
 
-        if (level == null || level.stages == null || level.stages.Count == 0)
+    private void InitializeCurrentLevel(string initializationSource)
+    {
+        if (initializedForCurrentScene)
         {
-            Debug.LogError("[LevelManager] Current level has no configured stages.", this);
+            Debug.Log(
+                $"[LevelManager] Duplicate level initialization ignored. Source={initializationSource}.",
+                this);
+            return;
+        }
+
+        Level_Scriptable level = currentLevel;
+        currentModeDefinition = ProgressionManager.Instance != null
+            ? ProgressionManager.Instance.CurrentModeDefinition
+            : null;
+
+        List<LevelStage> stages = ActiveStages;
+        if (level == null || stages == null || stages.Count == 0)
+        {
+            Debug.LogError(
+                $"[LevelManager] Current level has no configured stages. " +
+                $"Campaign={ProgressionManager.Instance?.ActiveCampaignMode}, " +
+                $"Level={level?.LevelID ?? "NULL"}, " +
+                $"ModeDefinition={currentModeDefinition?.name ?? "LEGACY"}, " +
+                $"LegacyStages={level?.stages?.Count ?? 0}, " +
+                $"ActiveStages={stages?.Count ?? 0}, Source={initializationSource}.",
+                this);
             return;
         }
 
@@ -63,47 +212,99 @@ public class LevelManager : MonoBehaviour
         completionTime = 0f;
         currentStageIndex = 0;
         levelCompleted = false;
+        currentStage = stages[0];
 
-        currentStage = level.stages[0];
+        SpeedData initialSpeedData = ResolveStageSpeedData(
+            currentStage,
+            currentStageIndex,
+            out string speedSource);
 
-        if (WorldSpeed != null && currentStage.speedData != null)
-            WorldSpeed.SetSpeedData(currentStage.speedData);
+        if (WorldSpeed == null)
+        {
+            Debug.LogError(
+                $"[LevelManager] WorldSpeed reference is missing. " +
+                $"Campaign={ProgressionManager.Instance?.ActiveCampaignMode}, " +
+                $"Level={level.LevelID}, Source={initializationSource}.", this);
+        }
+        else if (initialSpeedData == null)
+        {
+            SpeedData activeStageSpeed = currentStage != null ? currentStage.speedData : null;
+            SpeedData legacyStageSpeed = level.stages != null && level.stages.Count > 0
+                ? level.stages[0]?.speedData
+                : null;
 
-        RaiseEnvironmentChanged(currentStage.environment);
+            Debug.LogError(
+                $"[LevelManager] No valid SpeedData for level start. " +
+                $"Campaign={ProgressionManager.Instance?.ActiveCampaignMode}, " +
+                $"Level={level.LevelID}, ModeDefinition={currentModeDefinition?.name ?? "LEGACY"}, " +
+                $"StageIndex=0, Stage={currentStage?.stageName ?? "NULL"}, " +
+                $"ActiveStageSpeed={activeStageSpeed?.name ?? "NULL"}, " +
+                $"LegacyStageSpeed={legacyStageSpeed?.name ?? "NULL"}, " +
+                $"ModeStageCount={currentModeDefinition?.stages?.Count ?? 0}, " +
+                $"LegacyStageCount={level.stages?.Count ?? 0}, " +
+                $"Source={initializationSource}.", this);
+        }
+        else
+        {
+            WorldSpeed.SetSpeedData(initialSpeedData);
+            Debug.Log(
+                $"[LevelManager] WorldSpeed initialized | " +
+                $"Campaign={ProgressionManager.Instance?.ActiveCampaignMode} | " +
+                $"Level={level.LevelID} | Stage={currentStage.stageName} | " +
+                $"SpeedData={initialSpeedData.name} | Source={speedSource} | " +
+                $"BaseSpeed={initialSpeedData.baseWorldSpeed:0.###} | " +
+                $"Init={initializationSource}.", this);
+        }
+
+        RaiseEnvironmentChanged(ResolveStageEnvironment(currentStage, currentStageIndex));
 
         EventBus<OnRoadStageChanged>.Raise(
             new OnRoadStageChanged { stage = currentStage });
 
         ShowSpeedSign(currentStage);
+        initializedForCurrentScene = true;
     }
 
     private void CheckStageProgress()
     {
         Level_Scriptable level = currentLevel;
-        if (level == null || level.stages == null)
+        List<LevelStage> stages = ActiveStages;
+        float maxProgression = ActiveMaxProgression;
+        if (level == null || stages == null)
             return;
 
-        if (currentStageIndex >= level.stages.Count - 1)
+        if (currentStageIndex >= stages.Count - 1)
             return;
 
-        if (level.maxLevelProgession <= 0f)
+        if (maxProgression <= 0f)
             return;
 
-        float normalized = levelProgession / level.maxLevelProgession;
-        LevelStage nextStage = level.stages[currentStageIndex + 1];
+        float normalized = levelProgession / maxProgression;
+        LevelStage nextStage = stages[currentStageIndex + 1];
 
         if (normalized >= nextStage.progressionRequired)
         {
             currentStageIndex++;
             currentStage = nextStage;
 
-            RaiseEnvironmentChanged(nextStage.environment);
+            RaiseEnvironmentChanged(ResolveStageEnvironment(nextStage, currentStageIndex));
 
             EventBus<OnRoadStageChanged>.Raise(
                 new OnRoadStageChanged { stage = nextStage });
 
-            if (WorldSpeed != null && nextStage.speedData != null)
-                WorldSpeed.SetSpeedData(nextStage.speedData);
+            SpeedData nextSpeedData = ResolveStageSpeedData(nextStage, currentStageIndex, out string speedSource);
+            if (WorldSpeed != null && nextSpeedData != null)
+            {
+                WorldSpeed.SetSpeedData(nextSpeedData);
+                Debug.Log(
+                    $"[LevelManager] Stage speed updated | Campaign={ProgressionManager.Instance?.ActiveCampaignMode} | " +
+                    $"Level={level.LevelID} | Stage={nextStage.stageName} | SpeedData={nextSpeedData.name} | Source={speedSource}", this);
+            }
+            else if (nextSpeedData == null)
+            {
+                Debug.Log(
+                    $"[LevelManager] Stage '{nextStage.stageName}' has no SpeedData override. Keeping current WorldSpeed.", this);
+            }
 
             ShowSpeedSign(nextStage);
         }
@@ -164,24 +365,25 @@ public class LevelManager : MonoBehaviour
             return;
 
         Level_Scriptable level = currentLevel;
-        if (level == null || currentStage == null || WorldSpeed == null)
+        float maxProgression = ActiveMaxProgression;
+        if (level == null || currentStage == null || WorldSpeed == null || maxProgression <= 0f)
             return;
 
         completionTime += Time.deltaTime;
 
-        if (levelProgession < level.maxLevelProgession)
+        if (levelProgession < maxProgression)
         {
             SpeedData speedData = currentStage.speedData;
             levelProgession += WorldSpeed.DistanceThisFrame;
 
             if (speedData != null)
             {
-                float normalized = levelProgession / level.maxLevelProgession;
+                float normalized = levelProgession / maxProgression;
                 WorldSpeed.SetProgression(normalized);
             }
 
             if (progessBar != null)
-                progessBar.UpdateProgess(levelProgession, level.maxLevelProgession);
+                progessBar.UpdateProgess(levelProgession, maxProgression);
         }
         else
         {
@@ -192,8 +394,8 @@ public class LevelManager : MonoBehaviour
 
             Debug.Log(
                 isNewRecord
-                    ? "°Nuevo mejor tiempo!"
-                    : "Nivel completado sin nuevo rÈcord."
+                    ? "¬°Nuevo mejor tiempo!"
+                    : "Nivel completado sin nuevo r√©cord."
             );
 
             EventBus<OnLevelCompletedEvent>.Raise(
@@ -232,7 +434,7 @@ public class LevelManager : MonoBehaviour
         if (!TryGetFiveStarCompletionTime(level, out float debugCompletionTime))
         {
             Debug.LogError(
-                $"[DeveloperConsole] '{level.name}' no tiene un requisito v·lido de 5 estrellas.",
+                $"[DeveloperConsole] '{level.name}' no tiene un requisito v√°lido de 5 estrellas.",
                 this
             );
             return false;
@@ -240,10 +442,10 @@ public class LevelManager : MonoBehaviour
 
         levelCompleted = true;
         completionTime = debugCompletionTime;
-        levelProgession = Mathf.Max(levelProgession, level.maxLevelProgession);
+        levelProgession = Mathf.Max(levelProgession, ActiveMaxProgression);
 
-        if (progessBar != null && level.maxLevelProgession > 0f)
-            progessBar.UpdateProgess(levelProgession, level.maxLevelProgession);
+        if (progessBar != null && ActiveMaxProgression > 0f)
+            progessBar.UpdateProgess(levelProgession, ActiveMaxProgression);
 
         bool isNewRecord =
             ProgressionManager.Instance.RegisterLevelCompletionTime(level, completionTime);
@@ -258,9 +460,9 @@ public class LevelManager : MonoBehaviour
         );
 
         Debug.Log(
-            $"[DeveloperConsole] Victoria instant·nea: {level.name} | " +
+            $"[DeveloperConsole] Victoria instant√°nea: {level.name} | " +
             $"5 estrellas | tiempo de prueba {completionTime:F2}s | " +
-            $"Nuevo rÈcord: {isNewRecord}",
+            $"Nuevo r√©cord: {isNewRecord}",
             this
         );
 
@@ -270,11 +472,17 @@ public class LevelManager : MonoBehaviour
     private bool TryGetFiveStarCompletionTime(Level_Scriptable level, out float time)
     {
         time = 0f;
-        if (level == null || level.starRequirements == null)
+        if (level == null)
+            return false;
+
+        if (currentModeDefinition != null &&
+            currentModeDefinition.TryGetFiveStarCompletionTime(out time))
+            return true;
+
+        if (level.starRequirements == null)
             return false;
 
         float fastestFiveStarThreshold = float.PositiveInfinity;
-
         foreach (StarRequirement requirement in level.starRequirements)
         {
             if (requirement == null || requirement.stars < 5 ||
@@ -283,14 +491,12 @@ public class LevelManager : MonoBehaviour
                 float.IsInfinity(requirement.maxTime))
                 continue;
 
-            fastestFiveStarThreshold =
-                Mathf.Min(fastestFiveStarThreshold, requirement.maxTime);
+            fastestFiveStarThreshold = Mathf.Min(fastestFiveStarThreshold, requirement.maxTime);
         }
 
         if (float.IsInfinity(fastestFiveStarThreshold))
             return false;
 
-        // Slightly under the configured threshold to avoid float-edge failures.
         time = fastestFiveStarThreshold * 0.99f;
         if (time <= 0f)
             time = fastestFiveStarThreshold;
@@ -300,19 +506,12 @@ public class LevelManager : MonoBehaviour
 
     private int CalculateStars(float time)
     {
-        if (currentLevel == null ||
-            currentLevel.starRequirements == null ||
-            currentLevel.starRequirements.Length == 0)
+        if (currentLevel == null)
             return 1;
 
-        int bestStars = 0;
+        if (currentModeDefinition != null)
+            return currentModeDefinition.GetStarsForTime(time);
 
-        foreach (StarRequirement requirement in currentLevel.starRequirements)
-        {
-            if (requirement != null && time <= requirement.maxTime)
-                bestStars = Mathf.Max(bestStars, requirement.stars);
-        }
-
-        return bestStars > 0 ? Mathf.Clamp(bestStars, 1, 5) : 1;
+        return currentLevel.GetStarsForTime(time);
     }
 }

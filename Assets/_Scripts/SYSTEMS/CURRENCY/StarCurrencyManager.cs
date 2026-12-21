@@ -155,6 +155,14 @@ public sealed class StarCurrencyManager : MonoBehaviour
             return;
         }
 
+        // Wallet rewards belong to the original Story campaign only.
+        // NG+ has independent violet records and must not mint another set of stars.
+        if (ProgressionManager.Instance.IsNewGamePlusActive)
+        {
+            Debug.Log("[Currency] Recompensa omitida: New Game+ no concede moneda de Story Mode.");
+            return;
+        }
+
         string levelId = ProgressionManager.Instance.CurrentLevel.LevelID;
         TryClaimLevelStars(levelId, result.stars);
     }
@@ -163,6 +171,14 @@ public sealed class StarCurrencyManager : MonoBehaviour
     public bool TryClaimLevelStars(string levelId, int earnedStars)
     {
         hasLastLevelReward = false;
+
+        // Currency is earned only through Story Mode. NG+ stars are a separate
+        // mastery track and must never create additional wallet currency.
+        if (ProgressionManager.Instance != null && ProgressionManager.Instance.IsNewGamePlusActive)
+        {
+            Debug.Log("[Currency] TryClaimLevelStars ignored during New Game+.");
+            return false;
+        }
 
         if (string.IsNullOrWhiteSpace(levelId) || earnedStars < 1 || earnedStars > 5)
             return false;

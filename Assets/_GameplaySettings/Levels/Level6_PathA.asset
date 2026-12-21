@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level6_PathA
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Plaza Italia
+  storyModeDefinition: {fileID: 11400000, guid: 5b3919626a4e2124483b8d6adb3594a3, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 99fb35706f334f942a989dafeef4d2e0, type: 2}
   Variants:
   - RequiredFlags:
     - SECRET_ENDING
@@ -27,11 +29,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: cc331a6e9f66b7340a745d2e088ef768, type: 2}
     progressionRequired: 0
     displayedSpeed: 80
-    environment:
-      background: {fileID: 2100000, guid: f437d6199eae21449ae771aa6a1e5c6a, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: 278877fe0b02b4f4d85bb237a148d55a, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: 3efe71698985ffe4baee42c54b024370, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: c08bc76f9b120724d8e8811e490e90af, type: 2}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 32

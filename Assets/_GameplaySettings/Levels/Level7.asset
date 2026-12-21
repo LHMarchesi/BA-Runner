@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level7
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Puente De La Mujer
+  storyModeDefinition: {fileID: 11400000, guid: fd5870ea6e7bb67498b1d9f1900893cb, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 0d3a22210e408b14da5331b04d560b23, type: 2}
   Variants: []
   DefaultNextLevel: {fileID: 0}
   maxLevelProgession: 100
@@ -24,11 +26,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 22a0da23eef0a564c86b85157876404c, type: 2}
     progressionRequired: 0
     displayedSpeed: 110
-    environment:
-      background: {fileID: 2100000, guid: dd47498f56e4a9841963bf0dc1067cfa, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: 5c13daed3326c524eb04dcce4418c82e, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: 8a510ae10515db844a57d12ee3c029bf, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: 5384aaee1fcf2564aa33b05ce9c5734b, type: 2}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 32

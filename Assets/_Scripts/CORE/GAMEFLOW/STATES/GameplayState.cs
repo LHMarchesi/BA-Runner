@@ -16,9 +16,20 @@ public class GameplayState : IState
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
-        Level_Scriptable level = ProgressionManager.Instance.CurrentLevel;
-        if (AudioManager.Instance != null && level.levelMusic != null)
-            AudioManager.Instance.PlayMusic(level.levelMusic);
+        Level_Scriptable level = ProgressionManager.Instance != null
+            ? ProgressionManager.Instance.CurrentLevel
+            : null;
+
+        LevelModeDefinition modeDefinition = ProgressionManager.Instance != null
+            ? ProgressionManager.Instance.CurrentModeDefinition
+            : null;
+
+        AudioClip music = modeDefinition != null
+            ? modeDefinition.levelMusic
+            : level != null ? level.levelMusic : null;
+
+        if (AudioManager.Instance != null && music != null)
+            AudioManager.Instance.PlayMusic(music);
         gameplayInitialized = true;
         EventBus<OnLevelStartEvent>.Raise(new OnLevelStartEvent());
     }

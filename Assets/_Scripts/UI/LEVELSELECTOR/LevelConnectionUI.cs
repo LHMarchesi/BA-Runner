@@ -20,7 +20,16 @@ public class LevelConnectionUI : MonoBehaviour
         lineImage = GetComponent<Image>();
     }
 
+    /// <summary>Compatibility overload: refreshes against the currently active campaign.</summary>
     public void Refresh()
+    {
+        CampaignMode mode = ProgressionManager.Instance != null
+            ? ProgressionManager.Instance.ActiveCampaignMode
+            : CampaignMode.Story;
+        Refresh(mode);
+    }
+
+    public void Refresh(CampaignMode mode)
     {
         if (ProgressionManager.Instance == null)
             return;
@@ -28,8 +37,8 @@ public class LevelConnectionUI : MonoBehaviour
         bool shouldShow =
             fromLevel != null &&
             toLevel != null &&
-            ProgressionManager.Instance.IsLevelDiscovered(fromLevel) &&
-            ProgressionManager.Instance.IsLevelDiscovered(toLevel);
+            ProgressionManager.Instance.IsLevelDiscovered(fromLevel, mode) &&
+            ProgressionManager.Instance.IsLevelDiscovered(toLevel, mode);
 
         gameObject.SetActive(shouldShow);
 

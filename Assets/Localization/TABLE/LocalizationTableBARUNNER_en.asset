@@ -1014,6 +1014,26 @@ MonoBehaviour:
     m_Localized: STORY MODE
     m_Metadata:
       m_Items: []
+  - m_Id: 49570000789585920
+    m_Localized: NEW GAME+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49570001250959360
+    m_Localized: CONTINUE NG+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49570001250959361
+    m_Localized: REPLAY NG+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49606334291918848
+    m_Localized: NEW GAME+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49606334291918849
+    m_Localized: STORY MODE
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

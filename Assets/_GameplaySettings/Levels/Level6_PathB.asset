@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level6_PathB
   m_EditorClassIdentifier: Assembly-CSharp::Level_Scriptable
   levelID: Au. Perito Moreno
+  storyModeDefinition: {fileID: 11400000, guid: 662b28daea2878a4291c014bf5cb35ce, type: 2}
+  newGamePlusModeDefinition: {fileID: 11400000, guid: 04033e4addd70094f9b1c60c4594952e, type: 2}
   Variants:
   - RequiredFlags:
     - SECRET_ENDING
@@ -27,11 +29,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: cc331a6e9f66b7340a745d2e088ef768, type: 2}
     progressionRequired: 0
     displayedSpeed: 80
-    environment:
-      background: {fileID: 2100000, guid: 705c201d1915eeb4eb6778c7614451ae, type: 2}
-      parallaxLayer1: {fileID: 2100000, guid: 5c13daed3326c524eb04dcce4418c82e, type: 2}
-      parallaxLayer2: {fileID: 2100000, guid: bd4fbad6a030c364497e0f570807c4e8, type: 2}
-      parallaxLayer3: {fileID: 2100000, guid: 61f16270335bf484896282148c5d1999, type: 2}
+    environment: {fileID: 0}
   starRequirements:
   - stars: 5
     maxTime: 32

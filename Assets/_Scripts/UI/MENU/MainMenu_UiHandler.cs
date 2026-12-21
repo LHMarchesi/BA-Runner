@@ -4,7 +4,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -64,6 +66,9 @@ public class MainMenu_UiHandler : MonoBehaviour
     [SerializeField] private string localizationTable = "LocalizationTableBARUNNER";
     [SerializeField] private string storyEntryKey = "MENU_STORY";
     [SerializeField] private string continueEntryKey = "MENU_CONTINUE";
+    [SerializeField] private string newGamePlusEntryKey = "MENU_NEW_GAME_PLUS";
+    [SerializeField] private string continueNewGamePlusEntryKey = "MENU_CONTINUE_NEW_GAME_PLUS";
+    [SerializeField] private string replayNewGamePlusEntryKey = "MENU_REPLAY_NEW_GAME_PLUS";
 
     private TMP_Text storyButtonLabel;
     private Coroutine storyLabelLocalizationCoroutine;
@@ -167,6 +172,7 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private void Awake()
     {
+        EnsureCampaignLocalizationKeys();
         InitializeVisualState();
 
         PrepareVideos();
@@ -174,6 +180,16 @@ public class MainMenu_UiHandler : MonoBehaviour
         PrepareMainMenu();
 
         PrepareSurvivalMenu();
+    }
+
+
+    private IEnumerator Start()
+    {
+        // Let all scene singletons (especially ProgressionManager) finish Awake
+        // before resolving the campaign-dependent label shown on the first menu frame.
+        yield return null;
+        DisableStoryButtonLocalizeEvent();
+        RefreshStoryButtonLabel();
     }
 
 
@@ -489,13 +505,58 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (button == null)
             return;
 
+        // This label is controlled dynamically by campaign state. A serialized
+        // LocalizeStringEvent on the TMP child can overwrite it with MENU_STORY
+        // after the campaign label is refreshed, so the controller owns it alone.
+        DisableStoryButtonLocalizeEvent(button);
+
         button.gameObject.SetActive(false);
         button.interactable = false;
+        button.onClick.RemoveListener(StartStoryFromMenu);
         button.onClick.AddListener(StartStoryFromMenu);
+    }
+
+    private void DisableStoryButtonLocalizeEvent(Button button = null)
+    {
+        if (button == null && buttons != null && buttons.Length > 0)
+            button = buttons[0];
+        if (button == null)
+            return;
+
+        LocalizeStringEvent localizeEvent =
+            button.GetComponentInChildren<LocalizeStringEvent>(true);
+        if (localizeEvent != null && localizeEvent.enabled)
+        {
+            localizeEvent.enabled = false;
+            Debug.Log(
+                "[MainMenu] Disabled static LocalizeStringEvent on the Story/NG+ CTA. " +
+                "MainMenu_UiHandler now controls its localized campaign label.",
+                this);
+        }
+    }
+
+    private void EnsureCampaignLocalizationKeys()
+    {
+        // Existing Menu scenes may predate these serialized fields. Restore safe
+        // defaults when the scene does not yet serialize the newer NG+ keys.
+        if (string.IsNullOrWhiteSpace(localizationTable))
+            localizationTable = "LocalizationTableBARUNNER";
+        if (string.IsNullOrWhiteSpace(storyEntryKey))
+            storyEntryKey = "MENU_STORY";
+        if (string.IsNullOrWhiteSpace(continueEntryKey))
+            continueEntryKey = "MENU_CONTINUE";
+        if (string.IsNullOrWhiteSpace(newGamePlusEntryKey))
+            newGamePlusEntryKey = "MENU_NEW_GAME_PLUS";
+        if (string.IsNullOrWhiteSpace(continueNewGamePlusEntryKey))
+            continueNewGamePlusEntryKey = "MENU_CONTINUE_NEW_GAME_PLUS";
+        if (string.IsNullOrWhiteSpace(replayNewGamePlusEntryKey))
+            replayNewGamePlusEntryKey = "MENU_REPLAY_NEW_GAME_PLUS";
     }
 
     private void RefreshStoryButtonLabel()
     {
+        DisableStoryButtonLocalizeEvent();
+        EnsureCampaignLocalizationKeys();
         if (buttons == null || buttons.Length == 0 || buttons[0] == null)
             return;
 
@@ -505,19 +566,55 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (storyButtonLabel == null)
         {
             Debug.LogWarning(
-                "[MainMenu] El botón Historia no tiene un TMP_Text hijo asignado.",
+                "[MainMenu] El botón Historia/New Game+ no tiene un TMP_Text hijo asignado.",
                 this
             );
             return;
         }
 
-        bool canContinue =
-            ProgressionManager.Instance != null &&
-            ProgressionManager.Instance.HasStoryCheckpoint;
+        ProgressionManager progression = ProgressionManager.Instance;
+        string entryKey;
+        string fallbackText;
 
-        string entryKey = canContinue
-            ? continueEntryKey
-            : storyEntryKey;
+        // Once NG+ is unlocked, the main menu must never resume an old Story checkpoint.
+        // Story remains replayable from the Level Selector's explicit campaign switch.
+        if (progression != null && progression.CanUnlockNewGamePlus())
+        {
+            if (!progression.IsNewGamePlusStarted)
+            {
+                entryKey = newGamePlusEntryKey;
+                fallbackText = "NEW GAME+";
+            }
+            else if (progression.IsNewGamePlusCampaignCompleted)
+            {
+                entryKey = replayNewGamePlusEntryKey;
+                fallbackText = "REPLAY NG+";
+            }
+            else
+            {
+                entryKey = continueNewGamePlusEntryKey;
+                fallbackText = "CONTINUE NG+";
+            }
+        }
+        else
+        {
+            bool canContinueStory = progression != null &&
+                                    progression.HasCheckpointForCampaign(CampaignMode.Story);
+            entryKey = canContinueStory ? continueEntryKey : storyEntryKey;
+            fallbackText = canContinueStory ? "Continuar" : "Historia";
+        }
+
+        // Set an immediate safe label before the localization lookup completes.
+        // This prevents a stale Story label from remaining visible during menu re-entry.
+        storyButtonLabel.text = fallbackText;
+
+        bool ngPlusUnlocked = progression != null && progression.CanUnlockNewGamePlus();
+        Debug.Log(
+            $"[MainMenu] Campaign CTA refresh | NG+ Unlocked={ngPlusUnlocked} | " +
+            $"NG+ Started={progression?.IsNewGamePlusStarted ?? false} | " +
+            $"NG+ Completed={progression?.IsNewGamePlusCampaignCompleted ?? false} | " +
+            $"Key={entryKey} | Fallback='{fallbackText}'.",
+            this);
 
         if (storyLabelLocalizationCoroutine != null)
         {
@@ -526,10 +623,7 @@ public class MainMenu_UiHandler : MonoBehaviour
         }
 
         storyLabelLocalizationCoroutine = StartCoroutine(
-            RefreshStoryButtonLabelRoutine(
-                entryKey,
-                canContinue ? "Continuar" : "Historia"
-            )
+            RefreshStoryButtonLabelRoutine(entryKey, fallbackText)
         );
     }
 
@@ -559,11 +653,18 @@ public class MainMenu_UiHandler : MonoBehaviour
             yield break;
         }
 
-        string localizedText =
-            LocalizationSettings.StringDatabase.GetLocalizedString(
+        // Load the selected campaign key asynchronously. The fixed LocalizeStringEvent
+        // on this TMP label is disabled, so this routine is the only localization owner.
+        AsyncOperationHandle<string> localizedOperation =
+            LocalizationSettings.StringDatabase.GetLocalizedStringAsync(
                 localizationTable,
                 entryKey
             );
+        yield return localizedOperation;
+
+        string localizedText = localizedOperation.Status == AsyncOperationStatus.Succeeded
+            ? localizedOperation.Result
+            : null;
 
         if (string.IsNullOrWhiteSpace(localizedText) || localizedText == entryKey)
         {
@@ -575,6 +676,9 @@ public class MainMenu_UiHandler : MonoBehaviour
         }
 
         storyButtonLabel.text = localizedText;
+        Debug.Log(
+            $"[MainMenu] Campaign CTA localized | Key={entryKey} | Text='{localizedText}'.",
+            this);
         storyLabelLocalizationCoroutine = null;
     }
 
@@ -589,63 +693,151 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (isTransitioning)
             return;
 
-        if (ProgressionManager.Instance == null)
+        // Re-evaluate immediately on press so the selected campaign never
+        // depends on a possibly stale localized label.
+        RefreshStoryButtonLabel();
+
+        ProgressionManager progression = ProgressionManager.Instance;
+        if (progression == null)
         {
-            Debug.LogError("[MainMenu] ProgressionManager.Instance es null.");
+            Debug.LogError("[MainMenu] ProgressionManager.Instance es null.", this);
             return;
         }
 
         if (transition == null)
         {
-            Debug.LogError("[MainMenu] SceneTransition no está asignado.");
+            Debug.LogError("[MainMenu] SceneTransition no está asignado.", this);
             return;
         }
 
-        SceneTransition.transitionTo target;
-        if (!ProgressionManager.Instance.HasStoryCheckpoint)
+        // After mastering all nine Story levels, the main CTA is exclusively NG+.
+        // Old Story checkpoints are intentionally not resumable from this button.
+        if (progression.CanUnlockNewGamePlus())
         {
-            // Start a new narrative run, but keep persistent records and unlocks.
-            ProgressionManager.Instance.StartNewStory();
-            if (GameManager.Instance != null)
-                GameManager.Instance.IsOutro = false;
-
-            target = SceneTransition.transitionTo.Cinematics;
+            Debug.Log("[MainMenu] Primary campaign button selected NEW GAME+ route.", this);
+            StartOrContinueNewGamePlusFromMenu(progression);
+            return;
         }
-        else
+
+        // Before NG+ unlock, the main CTA continues or starts Story as before.
+        Debug.Log("[MainMenu] Primary campaign button selected STORY route.", this);
+        if (!progression.TrySetNewGamePlusActive(false))
+            return;
+
+        if (!progression.HasCheckpointForCampaign(CampaignMode.Story))
         {
-            switch (ProgressionManager.Instance.StoryStage)
-            {
-                case StoryCheckpointStage.Intro:
-                    if (GameManager.Instance != null)
-                        GameManager.Instance.IsOutro = false;
-                    target = SceneTransition.transitionTo.Cinematics;
-                    break;
+            progression.StartNewStory();
+            Level_Scriptable startingLevel = progression.GetCurrentLevelForCampaign(CampaignMode.Story);
+            PrepareLevelAndTransitionToCinematics(progression, startingLevel, CampaignMode.Story);
+            return;
+        }
 
-                case StoryCheckpointStage.Outro:
-                    if (GameManager.Instance != null)
-                        GameManager.Instance.IsOutro = true;
-                    target = SceneTransition.transitionTo.Cinematics;
-                    break;
+        ContinueCampaignFromCheckpoint(progression, CampaignMode.Story);
+    }
 
-                case StoryCheckpointStage.Gameplay:
-                    if (GameManager.Instance != null)
-                        GameManager.Instance.IsOutro = false;
-                    target = SceneTransition.transitionTo.Gameplay;
-                    break;
+    private void StartOrContinueNewGamePlusFromMenu(ProgressionManager progression)
+    {
+        if (!progression.IsNewGamePlusStarted)
+        {
+            if (!progression.StartNewGamePlus())
+                return;
 
-                default:
-                    Debug.LogWarning("[MainMenu] Checkpoint inválido. Se iniciará una historia nueva.");
-                    ProgressionManager.Instance.StartNewStory();
-                    if (GameManager.Instance != null)
-                        GameManager.Instance.IsOutro = false;
-                    target = SceneTransition.transitionTo.Cinematics;
-                    break;
-            }
+            Level_Scriptable startingLevel = progression.GetCurrentLevelForCampaign(CampaignMode.NewGamePlus);
+            PrepareLevelAndTransitionToCinematics(progression, startingLevel, CampaignMode.NewGamePlus);
+            return;
+        }
+
+        if (progression.IsNewGamePlusCampaignCompleted)
+        {
+            if (!progression.RestartNewGamePlusCampaign())
+                return;
+
+            Level_Scriptable startingLevel = progression.GetCurrentLevelForCampaign(CampaignMode.NewGamePlus);
+            PrepareLevelAndTransitionToCinematics(progression, startingLevel, CampaignMode.NewGamePlus);
+            return;
+        }
+
+        if (!progression.TryContinueNewGamePlus())
+        {
+            Debug.LogWarning("[MainMenu] No se pudo continuar New Game+.", this);
+            return;
+        }
+
+        ContinueCampaignFromCheckpoint(progression, CampaignMode.NewGamePlus);
+    }
+
+    private void PrepareLevelAndTransitionToCinematics(
+        ProgressionManager progression,
+        Level_Scriptable level,
+        CampaignMode campaignMode)
+    {
+        if (progression == null || level == null)
+        {
+            Debug.LogError($"[MainMenu] No hay nivel inicial configurado para {campaignMode}.", this);
+            return;
+        }
+
+        if (!progression.TrySetNewGamePlusActive(campaignMode == CampaignMode.NewGamePlus))
+            return;
+
+        if (!progression.PrepareLevelForLaunch(level))
+            return;
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.IsOutro = false;
+
+        isTransitioning = true;
+        transition.StartTransition(SceneTransition.transitionTo.Cinematics);
+    }
+
+    private void ContinueCampaignFromCheckpoint(ProgressionManager progression, CampaignMode campaignMode)
+    {
+        if (progression == null)
+            return;
+
+        if (!progression.TrySetNewGamePlusActive(campaignMode == CampaignMode.NewGamePlus))
+            return;
+
+        if (!progression.HasCheckpointForCampaign(campaignMode))
+        {
+            Level_Scriptable currentLevel = progression.GetCurrentLevelForCampaign(campaignMode);
+            PrepareLevelAndTransitionToCinematics(progression, currentLevel, campaignMode);
+            return;
+        }
+
+        StoryCheckpointStage checkpointStage = progression.GetCheckpointStageForCampaign(campaignMode);
+        SceneTransition.transitionTo target;
+
+        switch (checkpointStage)
+        {
+            case StoryCheckpointStage.Intro:
+                if (GameManager.Instance != null) GameManager.Instance.IsOutro = false;
+                target = SceneTransition.transitionTo.Cinematics;
+                break;
+
+            case StoryCheckpointStage.Outro:
+                if (GameManager.Instance != null) GameManager.Instance.IsOutro = true;
+                target = SceneTransition.transitionTo.Cinematics;
+                break;
+
+            case StoryCheckpointStage.Gameplay:
+                if (GameManager.Instance != null) GameManager.Instance.IsOutro = false;
+                target = SceneTransition.transitionTo.Gameplay;
+                break;
+
+            default:
+                Debug.LogWarning(
+                    $"[MainMenu] Checkpoint inválido para {campaignMode}. Se reiniciará el nivel guardado desde Intro.",
+                    this);
+                Level_Scriptable fallbackLevel = progression.GetCurrentLevelForCampaign(campaignMode);
+                PrepareLevelAndTransitionToCinematics(progression, fallbackLevel, campaignMode);
+                return;
         }
 
         isTransitioning = true;
         transition.StartTransition(target);
     }
+
     private void PrepareMainMenu()
     {
         // HISTORIA: Nueva historia o Continuar según el checkpoint.
@@ -913,6 +1105,12 @@ public class MainMenu_UiHandler : MonoBehaviour
         OnEnterMenuEvent e
     )
     {
+        // Always recalculate the campaign CTA when Menu is entered, including
+        // return paths that use the ordinary menu sequence instead of the
+        // mode-selection shortcut. This is important after Developer Console
+        // changes the Story star records while the game is running.
+        RefreshStoryButtonLabel();
+
         if (GameManager.Instance != null &&
             GameManager.Instance.ConsumeModeSelectionOnNextMenuLoad())
         {

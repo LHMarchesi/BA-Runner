@@ -1011,6 +1011,26 @@ MonoBehaviour:
     m_Key: MENU_STORY
     m_Metadata:
       m_Items: []
+  - m_Id: 49570000789585920
+    m_Key: MENU_NEW_GAME_PLUS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49570001250959360
+    m_Key: MENU_CONTINUE_NEW_GAME_PLUS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49570001250959361
+    m_Key: MENU_REPLAY_GAME_PLUS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49606334291918848
+    m_Key: LEVELSELECT_SWITCH_TO_NGPLUS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49606334291918849
+    m_Key: LEVELSELECT_SWITCH_TO_STORY
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -92,6 +92,11 @@ public class RoadSegmentController : MonoBehaviour
             ReportBlockedState(
                 $"No distance available. CurrentWorldSpeed={currentSpeed:0.#####}, " +
                 $"DistanceThisFrame={distanceThisFrame:0.#####}, " +
+                $"HasSpeedData={worldSpeed.HasSpeedData}, BaseWorldSpeed={worldSpeed.BaseWorldSpeed:0.#####}, " +
+                $"ProgressionMultiplier={worldSpeed.ProgressionMultiplier:0.#####}, " +
+                $"PlayerBoostMultiplier={worldSpeed.PlayerBoostMultiplier:0.#####}, " +
+                $"SurvivalMultiplier={worldSpeed.SurvivalMultiplier:0.#####}, " +
+                $"AbilitySpeedMultiplier={worldSpeed.AbilitySpeedMultiplier:0.#####}, " +
                 $"Time.deltaTime={Time.deltaTime:0.#####}, Time.timeScale={Time.timeScale:0.#####}.");
             return;
         }

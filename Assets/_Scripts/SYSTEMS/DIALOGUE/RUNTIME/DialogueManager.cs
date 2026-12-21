@@ -180,11 +180,30 @@ public class DialogueManager : MonoBehaviour
 
     private void HandleQuickSave()
     {
-        if (ProgressionManager.Instance == null || currentNode == null) return;
+        if (isTransitioning || currentNode == null || ProgressionManager.Instance == null)
+            return;
+
+        string nodeID = currentNode.NodeID;
+        if (string.IsNullOrWhiteSpace(nodeID))
+        {
+            Debug.LogWarning("[Dialogue] QuickSave canceled: current node has no valid NodeID.", this);
+            return;
+        }
+
+        StoryCheckpointStage stage = isOutro
+            ? StoryCheckpointStage.Outro
+            : StoryCheckpointStage.Intro;
+
+        // SaveQuickSave now also synchronizes ProgressionManager's live campaign
+        // checkpoint, so the same node can be restored without restarting the app.
         ProgressionManager.Instance.SaveQuickSave(
-            isOutro ? StoryCheckpointStage.Outro : StoryCheckpointStage.Intro,
-            currentNode.NodeID, activeDelayRemaining, dialogueEnded
+            stage,
+            nodeID,
+            activeDelayRemaining,
+            dialogueEnded
         );
+
+        RefreshNavigationButtons();
     }
 
     private bool IsChoiceAvailable(
@@ -342,9 +361,11 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        CurrentRuntimeGraph = isOutro
-            ? currentLevel.outroDialogueGraph
-            : currentLevel.introDialogueGraph;
+        LevelModeDefinition modeDefinition = ProgressionManager.Instance.CurrentModeDefinition;
+
+        CurrentRuntimeGraph = modeDefinition != null
+            ? (isOutro ? modeDefinition.outroDialogueGraph : modeDefinition.introDialogueGraph)
+            : (isOutro ? currentLevel.outroDialogueGraph : currentLevel.introDialogueGraph);
     }
 
     private void InitializeNode()
@@ -394,10 +415,11 @@ public class DialogueManager : MonoBehaviour
         if (canRestoreCheckpoint)
         {
             Debug.Log(
-                $"[Dialogue] Restaurando checkpoint: " +
-                $"{expectedStage} / {progression.StoryCheckpointNodeID} / " +
-                $"Delay restante: {progression.StoryCheckpointRemainingDelay:F2}s"
-            );
+                $"[Dialogue] Restoring checkpoint | Campaign={progression.ActiveCampaignMode} | " +
+                $"Level={progression.CurrentLevel?.LevelID ?? "NULL"} | " +
+                $"Stage={expectedStage} | Node={progression.StoryCheckpointNodeID} | " +
+                $"Delay={progression.StoryCheckpointRemainingDelay:F2}s | " +
+                $"DialogueEnded={progression.StoryCheckpointDialogueEnded}", this);
 
             ShowDialogue(
                 progression.StoryCheckpointNodeID,
@@ -405,6 +427,18 @@ public class DialogueManager : MonoBehaviour
                 progression.StoryCheckpointDialogueEnded
             );
             return;
+        }
+
+        if (progression != null &&
+            progression.HasCheckpointForStage(expectedStage) &&
+            !string.IsNullOrWhiteSpace(progression.StoryCheckpointNodeID) &&
+            !nodeLookup.ContainsKey(progression.StoryCheckpointNodeID))
+        {
+            Debug.LogError(
+                $"[Dialogue] Saved checkpoint node '{progression.StoryCheckpointNodeID}' " +
+                $"does not exist in the active {progression.ActiveCampaignMode} graph for " +
+                $"{progression.CurrentLevel?.LevelID ?? "unknown level"}. Falling back to EntryNode '{CurrentRuntimeGraph.EntryNodeID}'.",
+                this);
         }
 
         if (!string.IsNullOrWhiteSpace(CurrentRuntimeGraph.EntryNodeID))
@@ -1027,9 +1061,10 @@ public class DialogueManager : MonoBehaviour
         if (level == null)
             return;
 
-        AudioClip clip = isOutro
-            ? level.outroMusic
-            : level.introMusic;
+        LevelModeDefinition modeDefinition = ProgressionManager.Instance.CurrentModeDefinition;
+        AudioClip clip = modeDefinition != null
+            ? (isOutro ? modeDefinition.outroMusic : modeDefinition.introMusic)
+            : (isOutro ? level.outroMusic : level.introMusic);
 
         if (AudioManager.Instance != null)
         {
