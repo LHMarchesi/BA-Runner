@@ -80,6 +80,9 @@ public class SurvivalManager : MonoBehaviour
     [SerializeField, Min(0.05f)] private float newRecordPulseDuration = 0.42f;
 
     private float survivalElapsedTime;
+    private SurvivalLoadoutSnapshot soloLoadoutSnapshot;
+    private string serverRunId;
+    private bool survivalClockActive;
     private int[] reviveProgress;
     private bool[] isReviving;
 
@@ -94,10 +97,13 @@ public class SurvivalManager : MonoBehaviour
     // START
     // =========================================================
 
-    private void Start()
+    private async void Start()
     {
         mode = SurvivalRunConfig.SelectedMode;
         survivalElapsedTime = 0f;
+        soloLoadoutSnapshot = null;
+        serverRunId = null;
+        survivalClockActive = false;
         gameEnded = false;
 
         PlayTutorialFade();
@@ -141,6 +147,27 @@ public class SurvivalManager : MonoBehaviour
                     "[SurvivalManager] Could not capture a Party profile for this Solo run. Check the preceding SurvivalResultAdapter warning. Gameplay will continue without profile statistics.",
                     this);
             }
+        }
+
+        // For Solo, obtain the server-issued session before starting the track.
+        // If UGS is unavailable or the request times out, the run remains playable
+        // and all local statistics/history continue to work normally.
+        if (mode == SurvivalMode.Solo)
+        {
+            serverRunId = await SurvivalCloudCodeClient.StartSurvivalRunAsync();
+            if (this == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(serverRunId))
+            {
+                Debug.LogWarning(
+                    "[SurvivalManager] No server run ID was obtained. This Solo run will not be submitted to the online leaderboard.",
+                    this);
+            }
+
+            // Start timing only after the server session is issued (or the bounded
+            // offline fallback completes), then start the track in this same frame.
+            survivalClockActive = true;
         }
 
         for (int i = 0; i < players.Length; i++)
@@ -193,6 +220,21 @@ public class SurvivalManager : MonoBehaviour
             // Apply the persistent Survival Shop loadout after StartRun has reset
             // track/world/score modifiers. This leaves Level Mode untouched.
             InitializeSurvivalEquipment(rig, index);
+
+            // Capture the exact persistent Garage/Shop loadout after it has been
+            // applied to the Solo rig. Later Shop changes cannot alter this snapshot.
+            if (mode == SurvivalMode.Solo && index == 0)
+            {
+                SurvivalShopManager shop = SurvivalShopManager.EnsureInstance();
+                soloLoadoutSnapshot = SurvivalLoadoutSnapshot.Capture(shop);
+                Debug.Log(
+                    "[SurvivalManager] Captured Solo run loadout | Paint: " +
+                    soloLoadoutSnapshot.PaintColorId +
+                    " | Engine: " + soloLoadoutSnapshot.EngineEquipmentId + " MK" + soloLoadoutSnapshot.EngineLevel +
+                    " | Defense: " + soloLoadoutSnapshot.DefenseEquipmentId + " MK" + soloLoadoutSnapshot.DefenseLevel +
+                    " | Utility: " + soloLoadoutSnapshot.UtilityEquipmentId + " MK" + soloLoadoutSnapshot.UtilityLevel,
+                    this);
+            }
 
             // Match LevelManager: show the sign for the initial stage/section too.
             ShowSpeedSign(rig);
@@ -281,7 +323,7 @@ public class SurvivalManager : MonoBehaviour
 
         // Time.deltaTime follows the game's time scale, so normal Time.timeScale pauses
         // are excluded from the recorded Survival time.
-        if (mode == SurvivalMode.Solo)
+        if (mode == SurvivalMode.Solo && survivalClockActive)
             survivalElapsedTime += Time.deltaTime;
 
         UpdateAllHUD();
@@ -1126,6 +1168,7 @@ public class SurvivalManager : MonoBehaviour
             return;
 
         gameEnded = true;
+        survivalClockActive = false;
         StopAllTracks();
         StopNewRecordPulse();
         EnsureSoloResultTexts();
@@ -1149,7 +1192,13 @@ public class SurvivalManager : MonoBehaviour
             finalScore,
             finalDistance,
             finalStages,
-            survivalElapsedTime);
+            survivalElapsedTime,
+            soloLoadoutSnapshot,
+            rig.score != null ? rig.score.OvertakeBonusScore : 0,
+            rig.score != null ? rig.score.ScoreMultiplier : 1f);
+
+        // Reuse the same immutable snapshot for local history and the online request.
+        SurvivalRunSnapshot runSnapshot = result.ToSnapshot();
 
         BARunnerStatistics savedStatistics = null;
         bool isNewScoreRecord = false;
@@ -1177,6 +1226,28 @@ public class SurvivalManager : MonoBehaviour
                 if (!soloResultAdapter.TryLoadStatistics(out savedStatistics, out loadError))
                     Debug.LogWarning("[SurvivalManager] Could not load the previous Survival record. " + loadError, this);
             }
+        }
+
+        // Keep an individual local run history in addition to aggregate personal
+        // statistics. This remains available offline and is independent of UGS.
+        if (soloResultAdapter != null && soloResultAdapter.HasCapturedRun)
+        {
+            string historyError;
+            SurvivalRunHistoryService historyService = new SurvivalRunHistoryService();
+            if (!historyService.TryAppend(
+                    soloResultAdapter.CapturedProfileId,
+                    runSnapshot,
+                    out historyError))
+            {
+                Debug.LogWarning("[SurvivalManager] Could not save the local Survival run history. " + historyError, this);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(serverRunId))
+        {
+            // Submission is asynchronous: the end screen and local result flow do not wait
+            // for a network request. The server independently validates the score and session.
+            _ = SurvivalCloudCodeClient.SubmitSurvivalScoreAsync(serverRunId, runSnapshot);
         }
 
         int bestScore = savedStatistics != null ? savedStatistics.bestSurvivalScore : finalScore;
