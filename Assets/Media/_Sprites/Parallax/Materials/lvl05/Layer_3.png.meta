@@ -1,13 +1,10 @@
 fileFormatVersion: 2
-guid: b5402ef6d11941e4aa7a8f8b07ebc156
+guid: 893dcec0cf9a11349902d2b839637fce
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1090383628882551473
-    second: Layer_2 1_0
-  - first:
-      213: -350787022743669305
-    second: Layer_2 1_1
+      213: -5489647316660717944
+    second: Layer_3_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -99,17 +96,43 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Layer_2 1_0
+      name: Layer_3_0
       rect:
         serializedVersion: 2
-        x: 452
-        y: 0
-        width: 409
-        height: 1056
+        x: 0
+        y: 33
+        width: 3768
+        height: 1003
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -118,30 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f4ddd8bdddd2ed0f0800000000000000
-      internalID: -1090383628882551473
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Layer_2 1_1
-      rect:
-        serializedVersion: 2
-        x: 2629
-        y: 0
-        width: 743
-        height: 1065
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 7c5fb85bf01c12bf0800000000000000
-      internalID: -350787022743669305
+      spriteID: 886f244d9dad0d3b0800000000000000
+      internalID: -5489647316660717944
       vertices: []
       indices: 
       edges: []
@@ -160,8 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Layer_2 1_0: -1090383628882551473
-      Layer_2 1_1: -350787022743669305
+      Layer_3_0: -5489647316660717944
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

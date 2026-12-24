@@ -26,13 +26,13 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 80f91b2cc33db1a4198a023148b49828, type: 2}
     progressionRequired: 0
     displayedSpeed: 60
-    environment: {fileID: 0}
+    environment: {fileID: 11400000, guid: ffb33f2204e5f1b46b3ac1676c903b13, type: 2}
   - stageName: 
     speedData: {fileID: 11400000, guid: 99fcfe5ddf168764ebbb219e3b2a61d6, type: 2}
     waveConfig: {fileID: 11400000, guid: d448a52da31d523459305a952378c618, type: 2}
     progressionRequired: 0.643
     displayedSpeed: 90
-    environment: {fileID: 0}
+    environment: {fileID: 11400000, guid: ffb33f2204e5f1b46b3ac1676c903b13, type: 2}
   starRequirements:
   - stars: 5
     maxTime: 47

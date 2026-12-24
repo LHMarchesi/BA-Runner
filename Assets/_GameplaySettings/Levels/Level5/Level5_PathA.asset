@@ -32,7 +32,7 @@ MonoBehaviour:
     waveConfig: {fileID: 11400000, guid: 67979d8252622ba4883dce1b3f821910, type: 2}
     progressionRequired: 0
     displayedSpeed: 80
-    environment: {fileID: 0}
+    environment: {fileID: 11400000, guid: e6a947769266c3847813012c11f9914b, type: 2}
   starRequirements:
   - stars: 5
     maxTime: 38.4

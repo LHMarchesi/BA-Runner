@@ -1,10 +1,16 @@
 fileFormatVersion: 2
-guid: f028f839d004f664dbaab2ce6da36ad7
+guid: 4ba8b1968244d774f942c5262c895807
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8223077420383022776
-    second: Layer_prueba_0
+      213: -917083833245088577
+    second: Layer_1_5A_0
+  - first:
+      213: -3785333250744970762
+    second: Layer_1_5A_1
+  - first:
+      213: 3228591514083090596
+    second: Layer_1_5A_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -96,17 +102,43 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Layer_prueba_0
+      name: Layer_1_5A_0
       rect:
         serializedVersion: 2
-        x: 1548
-        y: 85
-        width: 576
-        height: 980
+        x: 281
+        y: 0
+        width: 609
+        height: 1040
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +147,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8be277a985d3e1270800000000000000
-      internalID: 8223077420383022776
+      spriteID: fb44c22dc1dd543f0800000000000000
+      internalID: -917083833245088577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Layer_1_5A_1
+      rect:
+        serializedVersion: 2
+        x: 2121
+        y: 0
+        width: 330
+        height: 1040
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f11fd8c67bc77bc0800000000000000
+      internalID: -3785333250744970762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Layer_1_5A_2
+      rect:
+        serializedVersion: 2
+        x: 2651
+        y: 0
+        width: 527
+        height: 1040
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a063c150e24ecc20800000000000000
+      internalID: 3228591514083090596
       vertices: []
       indices: 
       edges: []
@@ -135,7 +211,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Layer_prueba_0: 8223077420383022776
+      Layer_1_5A_0: -917083833245088577
+      Layer_1_5A_1: -3785333250744970762
+      Layer_1_5A_2: 3228591514083090596
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

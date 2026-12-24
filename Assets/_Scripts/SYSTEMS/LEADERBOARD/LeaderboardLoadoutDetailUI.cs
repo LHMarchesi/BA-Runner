@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TMPro;
@@ -6,9 +7,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Displays metadata stored with a player's current global Survival personal-best.
-/// Uses an overriding child Canvas so the detail panel is rendered above the
-/// leaderboard, the second defeat image, and the separate score HUD Canvas.
+/// Displays the metadata stored with a player's current global Survival personal-best.
+/// Equipment and paint icons are resolved from SurvivalShopCatalog, so adding sprites
+/// to the existing ScriptableObject definitions later requires no code changes.
 /// </summary>
 public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
 {
@@ -27,11 +28,36 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
     [SerializeField] private TMP_Text vehicleText;
     [SerializeField] private TMP_Text paintText;
     [SerializeField] private Image paintSwatch;
+    [Tooltip("Optional image slot for a future paint icon. Paint tint continues to work without it.")]
+    [SerializeField] private Image paintIconImage;
+    [Tooltip("Optional fallback label shown until a paint icon is assigned in the catalog.")]
+    [SerializeField] private TMP_Text paintIconFallbackText;
 
-    [Header("Equipment")]
+    [Header("Equipment Labels")]
     [SerializeField] private TMP_Text engineText;
     [SerializeField] private TMP_Text defenseText;
     [SerializeField] private TMP_Text utilityText;
+
+    [Header("Equipment Icon Slots")]
+    [Tooltip("Assign empty Image components now. They will display the corresponding catalog icon once one is assigned to the equipment definition.")]
+    [SerializeField] private Image engineIconImage;
+    [SerializeField] private Image defenseIconImage;
+    [SerializeField] private Image utilityIconImage;
+    [Tooltip("Optional fallback labels displayed while the corresponding catalog icon is empty.")]
+    [SerializeField] private TMP_Text engineIconFallbackText;
+    [SerializeField] private TMP_Text defenseIconFallbackText;
+    [SerializeField] private TMP_Text utilityIconFallbackText;
+
+    [Header("MK Badges")]
+    [Tooltip("Optional separate MK labels. If omitted, the MK tier remains appended to the equipment name.")]
+    [SerializeField] private TMP_Text engineLevelText;
+    [SerializeField] private TMP_Text defenseLevelText;
+    [SerializeField] private TMP_Text utilityLevelText;
+
+    [Header("Shop Catalog")]
+    [Tooltip("Optional. If empty, loads Resources/SurvivalShopCatalog automatically.")]
+    [SerializeField] private SurvivalShopCatalog shopCatalog;
+    [SerializeField] private string catalogResourcesPath = "SurvivalShopCatalog";
 
     [Header("Run Details")]
     [SerializeField] private TMP_Text runDetailsText;
@@ -46,17 +72,25 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
     private GraphicRaycaster overlayRaycaster;
     private CanvasGroup panelCanvasGroup;
 
+    private readonly Dictionary<string, SurvivalEquipmentDefinition> equipmentById =
+        new Dictionary<string, SurvivalEquipmentDefinition>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SurvivalCarColorDefinition> colorsById =
+        new Dictionary<string, SurvivalCarColorDefinition>(StringComparer.OrdinalIgnoreCase);
+    private bool catalogCacheBuilt;
+
     private void Awake()
     {
         if (panelRoot == null)
             panelRoot = gameObject;
 
+        ResolveShopCatalog();
         EnsureOverlayCanvas();
         BindCloseButton();
     }
 
     private void OnEnable()
     {
+        ResolveShopCatalog();
         EnsureOverlayCanvas();
         BindCloseButton();
     }
@@ -72,6 +106,8 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         SetText(playerNameText, string.IsNullOrWhiteSpace(playerName) ? "PLAYER" : playerName);
         SetText(rankText, "RANK  #" + Mathf.Max(1, rank));
         SetText(scoreText, Math.Max(0d, score).ToString("N0"));
+
+        ResolveShopCatalog();
 
         LeaderboardLoadoutMetadata metadata = ParseMetadata(metadataJson);
         bool hasLoadout = metadata != null && metadata.SchemaVersion == 1;
@@ -143,6 +179,61 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         Debug.Log("[LeaderboardLoadoutDetailUI] DETAIL PANEL CLOSED", this);
     }
 
+    private void ResolveShopCatalog()
+    {
+        if (shopCatalog == null && !string.IsNullOrWhiteSpace(catalogResourcesPath))
+            shopCatalog = Resources.Load<SurvivalShopCatalog>(catalogResourcesPath.Trim());
+
+        if (shopCatalog == null)
+        {
+            if (!catalogCacheBuilt)
+                Debug.LogWarning(
+                    "[LeaderboardLoadoutDetailUI] SurvivalShopCatalog was not found. Text fallback will be used; assign the catalog or place it under a Resources folder.",
+                    this);
+            return;
+        }
+
+        if (catalogCacheBuilt)
+            return;
+
+        equipmentById.Clear();
+        colorsById.Clear();
+
+        if (shopCatalog.equipment != null)
+        {
+            for (int i = 0; i < shopCatalog.equipment.Count; i++)
+            {
+                SurvivalEquipmentDefinition definition = shopCatalog.equipment[i];
+                if (definition == null)
+                    continue;
+
+                string id = definition.equipmentId.ToString();
+                if (!string.IsNullOrWhiteSpace(id))
+                    equipmentById[id] = definition;
+            }
+        }
+
+        if (shopCatalog.carColors != null)
+        {
+            for (int i = 0; i < shopCatalog.carColors.Count; i++)
+            {
+                SurvivalCarColorDefinition definition = shopCatalog.carColors[i];
+                if (definition == null)
+                    continue;
+
+                string id = definition.colorId.ToString();
+                if (!string.IsNullOrWhiteSpace(id))
+                    colorsById[id] = definition;
+            }
+        }
+
+        catalogCacheBuilt = true;
+        Debug.Log(
+            "[LeaderboardLoadoutDetailUI] Shop catalog resolved | Equipment: " + equipmentById.Count +
+            " | Paints: " + colorsById.Count,
+            this);
+    }
+
     private void EnsureOverlayCanvas()
     {
         GameObject root = Root;
@@ -212,21 +303,57 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
     {
         SetText(vehicleText, string.IsNullOrWhiteSpace(metadata.Vehicle) ? "BA RUNNER" : metadata.Vehicle);
 
-        string paintName = GetPaintName(metadata.PaintId);
-        string tint = NormalizeHex(metadata.PaintTint);
-        SetText(paintText, paintName + "  ·  #" + tint);
+        SurvivalCarColorDefinition colorDefinition = FindColor(metadata.PaintId);
+        string paintName = colorDefinition != null && !string.IsNullOrWhiteSpace(colorDefinition.displayName)
+            ? colorDefinition.displayName.ToUpperInvariant()
+            : GetPaintName(metadata.PaintId);
 
-        if (paintSwatch != null)
+        Color paintColor;
+        if (colorDefinition != null)
         {
-            Color tintColor;
-            paintSwatch.color = ColorUtility.TryParseHtmlString("#" + tint, out tintColor)
-                ? tintColor
+            paintColor = colorDefinition.tint;
+        }
+        else
+        {
+            string tint = NormalizeHex(metadata.PaintTint);
+            paintColor = ColorUtility.TryParseHtmlString("#" + tint, out Color parsedTint)
+                ? parsedTint
                 : Color.white;
         }
 
-        SetText(engineText, FormatEquipment(metadata.EngineId, metadata.EngineLevel));
-        SetText(defenseText, FormatEquipment(metadata.DefenseId, metadata.DefenseLevel));
-        SetText(utilityText, FormatEquipment(metadata.UtilityId, metadata.UtilityLevel));
+        SetText(paintText, paintName);
+
+        if (paintSwatch != null)
+            paintSwatch.color = paintColor;
+
+        SetPaintIcon(colorDefinition != null ? colorDefinition.icon : null, paintName);
+
+        PopulateEquipment(
+            metadata.EngineId,
+            metadata.EngineLevel,
+            engineText,
+            engineLevelText,
+            engineIconImage,
+            engineIconFallbackText,
+            "ENG");
+
+        PopulateEquipment(
+            metadata.DefenseId,
+            metadata.DefenseLevel,
+            defenseText,
+            defenseLevelText,
+            defenseIconImage,
+            defenseIconFallbackText,
+            "DEF");
+
+        PopulateEquipment(
+            metadata.UtilityId,
+            metadata.UtilityLevel,
+            utilityText,
+            utilityLevelText,
+            utilityIconImage,
+            utilityIconFallbackText,
+            "UTL");
 
         string stage = metadata.StageReached > 0 ? metadata.StageReached.ToString() : "—";
         string distance = Math.Max(0d, metadata.Distance).ToString("N1") + " m";
@@ -238,6 +365,82 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         SetText(runDetailsText, "STAGE " + stage + "   ·   DISTANCE " + distance + "   ·   TIME " + time + country);
     }
 
+    private void PopulateEquipment(
+        string equipmentId,
+        int level,
+        TMP_Text nameText,
+        TMP_Text levelText,
+        Image iconImage,
+        TMP_Text iconFallbackText,
+        string fallbackCode)
+    {
+        if (IsNotEquipped(equipmentId))
+        {
+            SetText(nameText, "NOT EQUIPPED");
+            SetText(levelText, "STOCK");
+            SetIcon(iconImage, null, iconFallbackText, "—");
+            return;
+        }
+
+        SurvivalEquipmentDefinition definition = FindEquipment(equipmentId);
+        string displayName = definition != null && !string.IsNullOrWhiteSpace(definition.displayName)
+            ? definition.displayName.ToUpperInvariant()
+            : GetEquipmentName(equipmentId);
+        string mkLabel = FormatMk(level);
+
+        // Keep the original single text field usable. A separate badge is optional.
+        SetText(nameText, levelText != null ? displayName : displayName + "  ·  " + mkLabel);
+        SetText(levelText, levelText != null ? mkLabel : string.Empty);
+
+        Sprite icon = definition != null ? definition.icon : null;
+        SetIcon(iconImage, icon, iconFallbackText, fallbackCode);
+    }
+
+    private void SetPaintIcon(Sprite icon, string fallbackLabel)
+    {
+        SetIcon(paintIconImage, icon, paintIconFallbackText, GetFallbackCode(fallbackLabel, "PAINT"));
+    }
+
+    private static void SetIcon(Image target, Sprite sprite, TMP_Text fallbackText, string fallbackLabel)
+    {
+        if (target != null)
+        {
+            target.sprite = sprite;
+            target.enabled = sprite != null;
+            target.preserveAspect = true;
+            if (sprite != null)
+                target.color = Color.white;
+        }
+
+        if (fallbackText != null)
+        {
+            fallbackText.text = fallbackLabel ?? string.Empty;
+            fallbackText.gameObject.SetActive(sprite == null);
+        }
+    }
+
+    private SurvivalEquipmentDefinition FindEquipment(string equipmentId)
+    {
+        if (string.IsNullOrWhiteSpace(equipmentId) || shopCatalog == null)
+            return null;
+
+        if (equipmentById.TryGetValue(equipmentId.Trim(), out SurvivalEquipmentDefinition definition))
+            return definition;
+
+        return null;
+    }
+
+    private SurvivalCarColorDefinition FindColor(string paintId)
+    {
+        if (string.IsNullOrWhiteSpace(paintId) || shopCatalog == null)
+            return null;
+
+        if (colorsById.TryGetValue(paintId.Trim(), out SurvivalCarColorDefinition definition))
+            return definition;
+
+        return null;
+    }
+
     private void ClearLoadout()
     {
         SetText(vehicleText, "BA RUNNER");
@@ -245,10 +448,18 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         SetText(engineText, "—");
         SetText(defenseText, "—");
         SetText(utilityText, "—");
+        SetText(engineLevelText, string.Empty);
+        SetText(defenseLevelText, string.Empty);
+        SetText(utilityLevelText, string.Empty);
         SetText(runDetailsText, "RUN DETAILS UNAVAILABLE");
 
         if (paintSwatch != null)
             paintSwatch.color = Color.white;
+
+        SetIcon(paintIconImage, null, paintIconFallbackText, "PAINT");
+        SetIcon(engineIconImage, null, engineIconFallbackText, "ENG");
+        SetIcon(defenseIconImage, null, defenseIconFallbackText, "DEF");
+        SetIcon(utilityIconImage, null, utilityIconFallbackText, "UTL");
     }
 
     private void BindCloseButton()
@@ -260,10 +471,43 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         closeButton.onClick.AddListener(Hide);
     }
 
+    /// <summary>Safely updates an optional TMP field assigned in the Inspector.</summary>
     private static void SetText(TMP_Text target, string value)
     {
         if (target != null)
             target.text = value ?? string.Empty;
+    }
+
+    private static bool IsNotEquipped(string equipmentId)
+    {
+        return string.IsNullOrWhiteSpace(equipmentId) ||
+               string.Equals(equipmentId.Trim(), "NONE", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string FormatMk(int level)
+    {
+        int clampedLevel = Mathf.Clamp(level, 1, 3);
+        switch (clampedLevel)
+        {
+            case 1: return "MK I";
+            case 2: return "MK II";
+            default: return "MK III";
+        }
+    }
+
+    private static string GetEquipmentName(string equipmentId)
+    {
+        switch ((equipmentId ?? string.Empty).Trim())
+        {
+            case "TurboIgnition": return "TURBO IGNITION";
+            case "NitroReserve": return "NITRO RESERVE";
+            case "OverchargeEngine": return "OVERCHARGE ENGINE";
+            case "ReinforcedBumper": return "REINFORCED BUMPER";
+            case "ScoreMultiplier": return "SCORE MULTIPLIER";
+            default: return string.IsNullOrWhiteSpace(equipmentId)
+                ? "UNKNOWN EQUIPMENT"
+                : equipmentId.Replace('_', ' ').ToUpperInvariant();
+        }
     }
 
     private static string GetPaintName(string paintId)
@@ -280,23 +524,13 @@ public sealed class LeaderboardLoadoutDetailUI : MonoBehaviour
         }
     }
 
-    private static string FormatEquipment(string equipmentId, int level)
+    private static string GetFallbackCode(string value, string fallback)
     {
-        if (string.IsNullOrWhiteSpace(equipmentId) || equipmentId == "NONE")
-            return "NOT EQUIPPED";
+        if (string.IsNullOrWhiteSpace(value))
+            return fallback;
 
-        string displayName;
-        switch (equipmentId)
-        {
-            case "TurboIgnition": displayName = "TURBO IGNITION"; break;
-            case "NitroReserve": displayName = "NITRO RESERVE"; break;
-            case "OverchargeEngine": displayName = "OVERCHARGE ENGINE"; break;
-            case "ReinforcedBumper": displayName = "REINFORCED BUMPER"; break;
-            case "ScoreMultiplier": displayName = "SCORE MULTIPLIER"; break;
-            default: displayName = equipmentId.Replace('_', ' ').ToUpperInvariant(); break;
-        }
-
-        return displayName + "  ·  MK" + Mathf.Clamp(level, 1, 3);
+        string normalized = value.Trim().ToUpperInvariant();
+        return normalized.Length <= 4 ? normalized : normalized.Substring(0, 4);
     }
 
     private static string NormalizeHex(string value)

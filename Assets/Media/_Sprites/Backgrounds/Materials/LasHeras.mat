@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: LasHeras
-  m_Shader: {fileID: 10750, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: 23dc1b8a59a824f46a25dd718d77dabb, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -28,7 +28,17 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
-    m_Colors: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Brightness: 1
+    - _Contrast: 1
+    - _Cutoff: 0.5
+    - _EmissionStrength: 0
+    - _EmissionThreshold: 0.75
+    - _Saturation: 1
+    m_Colors:
+    - _AmbientTint: {r: 0.65, g: 0.72, b: 0.88, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1, g: 0.65, b: 0.3, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
