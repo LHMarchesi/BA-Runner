@@ -987,7 +987,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1426986540220429
-    m_Localized: PRESS SPACE TO START
+    m_Localized: PRESS TO START
     m_Metadata:
       m_Items: []
   - m_Id: 1426986540220430
@@ -1032,6 +1032,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 49606334291918849
     m_Localized: STORY MODE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 51729245542825984
+    m_Localized: GALLERY
     m_Metadata:
       m_Items: []
   references:

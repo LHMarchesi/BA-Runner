@@ -1199,10 +1199,10 @@ RectTransform:
   - {fileID: 1419875463}
   m_Father: {fileID: 1718076704}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 561, y: 274}
-  m_SizeDelta: {x: 528.0117, y: 218.184}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 365.2, y: -306.12}
+  m_SizeDelta: {x: 528.0117, y: 180.7}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &123760238
 MonoBehaviour:
@@ -4880,7 +4880,7 @@ MonoBehaviour:
   m_text: "Espa\xF1ol (Argentino)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
-  m_sharedMaterial: {fileID: 3215362223813190319, guid: b3718621e97e06d4eb86882b7ec26f6c, type: 2}
+  m_sharedMaterial: {fileID: 3215362223813190319, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -4946,7 +4946,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 1
+  m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &596135366
@@ -15132,6 +15132,9 @@ MonoBehaviour:
   localizationTable: LocalizationTableBARUNNER
   storyEntryKey: MENU_STORY
   continueEntryKey: MENU_CONTINUE
+  newGamePlusEntryKey: MENU_NEW_GAME_PLUS
+  continueNewGamePlusEntryKey: MENU_CONTINUE_NEW_GAME_PLUS
+  replayNewGamePlusEntryKey: MENU_REPLAY_NEW_GAME_PLUS
   buttons:
   - {fileID: 1317444650}
   - {fileID: 1896130269}
@@ -15349,7 +15352,7 @@ MonoBehaviour:
   m_text: Ingles (EEUU)
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
-  m_sharedMaterial: {fileID: 3215362223813190319, guid: b3718621e97e06d4eb86882b7ec26f6c, type: 2}
+  m_sharedMaterial: {fileID: 3215362223813190319, guid: 67a01a8273410b34f9d1e2be081c14a5, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -15415,7 +15418,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 1
+  m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1885088294
@@ -17782,7 +17785,7 @@ MonoBehaviour:
     m_TableReference:
       m_TableCollectionName: GUID:48cb04d4449e7184fa0f759f675441c6
     m_TableEntryReference:
-      m_KeyId: 1426986540220425
+      m_KeyId: 51729245542825984
       m_Key: 
     m_FallbackState: 0
     m_WaitForCompletion: 0

@@ -147,6 +147,19 @@ public class MainMenu_UiHandler : MonoBehaviour
     [SerializeField]
     private float survivalMenuFadeDuration = 0.4f;
 
+    [Header("Intro Presentation")]
+    [SerializeField, Min(0.1f)] private float videoPrepareTimeout = 12f;
+    [SerializeField, Min(0.1f)] private float introVideoFadeDuration = 0.7f;
+    [SerializeField, Min(0.1f)] private float buttonRevealSyncTimeout = 1.25f;
+    [SerializeField, Min(0.1f)] private float promptFadeDuration = 0.35f;
+    [SerializeField, Min(0.1f)] private float promptPulseDuration = 1.25f;
+    [SerializeField, Range(0.35f, 0.95f)] private float promptPulseMinimumAlpha = 0.72f;
+
+    [Header("Main Menu Presentation")]
+    [SerializeField, Min(0.1f)] private float mainMenuButtonFadeDuration = 0.45f;
+    [SerializeField, Min(0f)] private float mainMenuButtonStagger = 0.07f;
+    [SerializeField, Range(0.9f, 1f)] private float mainMenuButtonStartScale = 0.97f;
+
 
     // =========================================================
     // EVENTS
@@ -162,8 +175,27 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private bool isMenuActive;
     private bool isTransitioning;
+    private bool canAcceptInitialInput;
 
     private Coroutine menuTransitionRoutine;
+    private Coroutine entrySequenceRoutine;
+    private Coroutine modeVideoPreparationCoroutine;
+    private Coroutine firstLoadingTextCoroutine;
+
+    private CanvasGroup pressAnyKeyCanvasGroup;
+    private CanvasGroup[] mainButtonCanvasGroups;
+    private bool modeVideoPreparationRequested;
+    private bool modeSelectionVideoRevealReady;
+    private bool isSurvivalMenuActive;
+
+    // Static state survives scene reloads, but is reset once per application session.
+    private static bool hasPlayedInitialIntroThisSession;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSessionIntroState()
+    {
+        hasPlayedInitialIntroThisSession = false;
+    }
 
 
     // =========================================================
@@ -173,6 +205,7 @@ public class MainMenu_UiHandler : MonoBehaviour
     private void Awake()
     {
         EnsureCampaignLocalizationKeys();
+        CacheMainButtonCanvasGroups();
         InitializeVisualState();
 
         PrepareVideos();
@@ -201,19 +234,32 @@ public class MainMenu_UiHandler : MonoBehaviour
     {
         isMenuActive = false;
         isTransitioning = false;
+        isSurvivalMenuActive = false;
 
+        canAcceptInitialInput = false;
 
-        // -----------------------------------------------------
-        // PRESS ANY KEY
-        // -----------------------------------------------------
-
+        // The prompt must remain hidden until the intro video is fully visible.
         if (pressAnyKeyRawImage != null)
         {
-            pressAnyKeyRawImage
-                .gameObject
-                .SetActive(true);
+            pressAnyKeyCanvasGroup = pressAnyKeyRawImage.GetComponent<CanvasGroup>();
+            if (pressAnyKeyCanvasGroup == null)
+                pressAnyKeyCanvasGroup = pressAnyKeyRawImage.gameObject.AddComponent<CanvasGroup>();
+
+            pressAnyKeyRawImage.raycastTarget = false;
+            pressAnyKeyRawImage.gameObject.SetActive(false);
+            pressAnyKeyCanvasGroup.alpha = 0f;
+            pressAnyKeyCanvasGroup.interactable = false;
+            pressAnyKeyCanvasGroup.blocksRaycasts = false;
         }
 
+        if (firstBackgroundRawImage != null)
+        {
+            firstBackgroundRawImage.raycastTarget = false;
+            Color videoColor = firstBackgroundRawImage.color;
+            videoColor.a = 0f;
+            firstBackgroundRawImage.color = videoColor;
+            firstBackgroundRawImage.gameObject.SetActive(false);
+        }
 
         // -----------------------------------------------------
         // MAIN INDICATOR
@@ -257,21 +303,26 @@ public class MainMenu_UiHandler : MonoBehaviour
         // LOADING IMAGES
         // -----------------------------------------------------
 
-        /*
-         * El primer placeholder es visible
-         * desde el inicio.
-         */
+        bool showFirstSessionLoading = !hasPlayedInitialIntroThisSession;
         if (firstVideoLoadingImage != null)
         {
-            firstVideoLoadingImage
-                .gameObject
-                .SetActive(true);
-
-            SetImageAlpha(
-                firstVideoLoadingImage,
-                1f
-            );
+            firstVideoLoadingImage.raycastTarget = false;
+            firstVideoLoadingImage.gameObject.SetActive(showFirstSessionLoading);
+            SetImageAlpha(firstVideoLoadingImage, 1f);
         }
+
+        if (firstVideoLoadingText != null)
+        {
+            firstVideoLoadingText.raycastTarget = false;
+            if (showFirstSessionLoading)
+                StartLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
+            else
+                firstVideoLoadingText.gameObject.SetActive(false);
+        }
+
+        SetMainButtonsVisible(false);
+        SetMainButtonsAlpha(0f);
+        SetMainButtonsInteractable(false);
 
 
         /*
@@ -280,14 +331,9 @@ public class MainMenu_UiHandler : MonoBehaviour
          */
         if (modeVideoLoadingImage != null)
         {
-            modeVideoLoadingImage
-                .gameObject
-                .SetActive(false);
-
-            SetImageAlpha(
-                modeVideoLoadingImage,
-                1f
-            );
+            modeVideoLoadingImage.raycastTarget = false;
+            modeVideoLoadingImage.gameObject.SetActive(false);
+            SetImageAlpha(modeVideoLoadingImage, 1f);
         }
     }
 
@@ -312,9 +358,7 @@ public class MainMenu_UiHandler : MonoBehaviour
                 "CARGANDO" +
                 new string('.', dots);
 
-            yield return new WaitForSeconds(
-                loadingDotsInterval
-            );
+            yield return new WaitForSecondsRealtime(loadingDotsInterval);
         }
     }
     private void StartLoadingAnimation(
@@ -389,18 +433,14 @@ public class MainMenu_UiHandler : MonoBehaviour
         );
 
 
-        /*
-         * Empezamos a preparar ambos videos
-         * inmediatamente.
-         */
-        if (firstBackgroundVideo != null)
-        {
+        // Prepare both clips in parallel so the second menu video is ready
+        // by the time the player dismisses the intro.
+        if (firstBackgroundVideo != null && firstBackgroundVideo.clip != null)
             firstBackgroundVideo.Prepare();
-        }
 
-
-        if (modeSelectVideo != null)
+        if (modeSelectVideo != null && modeSelectVideo.clip != null)
         {
+            modeVideoPreparationRequested = true;
             modeSelectVideo.Prepare();
         }
     }
@@ -455,22 +495,26 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (videoPlayer == null)
             yield break;
 
+        if (videoPlayer.clip == null)
+            yield break;
 
-        /*
-         * Si por alguna razón todavía no se llamó
-         * Prepare(), lo hacemos acá también.
-         */
-        if (!videoPlayer.isPrepared)
+        if (!videoPlayer.isPrepared && !modeVideoPreparationRequested)
         {
+            modeVideoPreparationRequested = true;
             videoPlayer.Prepare();
         }
 
-
-        while (!videoPlayer.isPrepared)
+        float elapsed = 0f;
+        while (!videoPlayer.isPrepared && elapsed < videoPrepareTimeout)
         {
+            elapsed += Time.unscaledDeltaTime;
             yield return null;
         }
+
+        if (!videoPlayer.isPrepared)
+            Debug.LogWarning($"[MainMenu] Video '{videoPlayer.name}' did not prepare before timeout.", this);
     }
+
 
 
     private void SetImageAlpha(
@@ -488,6 +532,30 @@ public class MainMenu_UiHandler : MonoBehaviour
 
         image.color =
             color;
+    }
+
+
+    private void CacheMainButtonCanvasGroups()
+    {
+        if (buttons == null)
+        {
+            mainButtonCanvasGroups = null;
+            return;
+        }
+
+        mainButtonCanvasGroups = new CanvasGroup[buttons.Length];
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Button button = buttons[i];
+            if (button == null)
+                continue;
+
+            CanvasGroup group = button.GetComponent<CanvasGroup>();
+            if (group == null)
+                group = button.gameObject.AddComponent<CanvasGroup>();
+
+            mainButtonCanvasGroups[i] = group;
+        }
     }
 
 
@@ -840,23 +908,19 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private void PrepareMainMenu()
     {
-        // HISTORIA: Nueva historia o Continuar según el checkpoint.
+        if (buttons == null || buttons.Length < 3)
+        {
+            Debug.LogError(
+                "[MainMenu] Buttons necesita al menos 3 referencias: 0 = Historia, 1 = Survival, 2 = Level Selector.",
+                this);
+            return;
+        }
+
         PrepareStoryButton(buttons[0]);
-
-        // SURVIVAL
-
-        PrepareSurvivalButton(
-            buttons[1]
-        );
-
-
-        // LEVEL SELECTOR
-
-        PrepareSceneButton(
-            buttons[2],
-            SceneTransition.transitionTo.LevelSelector
-        );
+        PrepareSurvivalButton(buttons[1]);
+        PrepareSceneButton(buttons[2], SceneTransition.transitionTo.LevelSelector);
     }
+
 
 
     private void PrepareSceneButton(
@@ -1024,9 +1088,12 @@ public class MainMenu_UiHandler : MonoBehaviour
             storyLabelLocalizationCoroutine = null;
         }
 
+        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
+
         if (modeSelectVideo != null)
         {
             modeSelectVideo.Stop();
+            modeVideoPreparationRequested = false;
         }
 
 
@@ -1038,16 +1105,36 @@ public class MainMenu_UiHandler : MonoBehaviour
 
         if (menuTransitionRoutine != null)
         {
-            StopCoroutine(
-                menuTransitionRoutine
-            );
-
-            menuTransitionRoutine =
-                null;
+            StopCoroutine(menuTransitionRoutine);
+            menuTransitionRoutine = null;
         }
 
+        if (entrySequenceRoutine != null)
+        {
+            StopCoroutine(entrySequenceRoutine);
+            entrySequenceRoutine = null;
+        }
+
+        if (modeVideoPreparationCoroutine != null)
+        {
+            StopCoroutine(modeVideoPreparationCoroutine);
+            modeVideoPreparationCoroutine = null;
+        }
 
         DOTween.Kill(this);
+        if (pressAnyKeyCanvasGroup != null) DOTween.Kill(pressAnyKeyCanvasGroup);
+        if (firstBackgroundRawImage != null) DOTween.Kill(firstBackgroundRawImage);
+        if (modeSelectRawImage != null) DOTween.Kill(modeSelectRawImage);
+        if (modeVideoLoadingImage != null) DOTween.Kill(modeVideoLoadingImage);
+        if (firstVideoLoadingImage != null) DOTween.Kill(firstVideoLoadingImage);
+        if (survivalMenuGroup != null) DOTween.Kill(survivalMenuGroup);
+        if (mainButtonCanvasGroups != null)
+        {
+            foreach (CanvasGroup group in mainButtonCanvasGroups)
+            {
+                if (group != null) DOTween.Kill(group);
+            }
+        }
     }
 
 
@@ -1057,14 +1144,15 @@ public class MainMenu_UiHandler : MonoBehaviour
 
     private void Update()
     {
-        if (isMenuActive || isTransitioning)
+        if (!canAcceptInitialInput || isMenuActive || isTransitioning)
             return;
 
         if (!WasPressAnyKeyInputPressedThisFrame())
             return;
 
+        canAcceptInitialInput = false;
         isTransitioning = true;
-        StartCoroutine(ModeSelectionSequence());
+        entrySequenceRoutine = StartCoroutine(ModeSelectionSequence());
     }
 
     /// <summary>
@@ -1076,7 +1164,7 @@ public class MainMenu_UiHandler : MonoBehaviour
     {
         bool keyboardPressed =
             Keyboard.current != null &&
-            Keyboard.current.spaceKey.wasPressedThisFrame;
+            Keyboard.current.anyKey.wasPressedThisFrame;
 
         bool mousePressed =
             Mouse.current != null &&
@@ -1105,64 +1193,197 @@ public class MainMenu_UiHandler : MonoBehaviour
         OnEnterMenuEvent e
     )
     {
-        // Always recalculate the campaign CTA when Menu is entered, including
-        // return paths that use the ordinary menu sequence instead of the
-        // mode-selection shortcut. This is important after Developer Console
-        // changes the Story star records while the game is running.
         RefreshStoryButtonLabel();
 
-        if (GameManager.Instance != null &&
-            GameManager.Instance.ConsumeModeSelectionOnNextMenuLoad())
-        {
-            StartCoroutine(ReturnToModeSelectionSequence());
+        // Consume the return hint even though every re-entry after the first
+        // session intro now goes directly to mode selection.
+        if (GameManager.Instance != null)
+            GameManager.Instance.ConsumeModeSelectionOnNextMenuLoad();
+
+        if (entrySequenceRoutine != null)
             return;
+
+        if (modeVideoPreparationCoroutine != null)
+        {
+            StopCoroutine(modeVideoPreparationCoroutine);
+            modeVideoPreparationCoroutine = null;
         }
 
-        StartCoroutine(MenuSequence());
+        // A previous scene transition may have left the menu controller in a
+        // transitioning state when this object is reused across scene loads.
+        isTransitioning = false;
+        isMenuActive = false;
+        isSurvivalMenuActive = false;
+        canAcceptInitialInput = false;
+
+        if (!hasPlayedInitialIntroThisSession)
+            entrySequenceRoutine = StartCoroutine(InitialIntroSequence());
+        else
+            entrySequenceRoutine = StartCoroutine(ReturnToModeSelectionSequence());
     }
 
     /// <summary>
-    /// Used when returning from Story, Survival or Pause. It bypasses the initial
-    /// Press Any Key screen and makes the second menu available immediately.
-    /// A failed/slow background video preparation never blocks the menu buttons.
+    /// First entry in an application session: black loading screen, prepared
+    /// intro video fade-in, then a fade-in of the Press To Start prompt.
     /// </summary>
-    private IEnumerator ReturnToModeSelectionSequence()
+    private IEnumerator InitialIntroSequence()
     {
-        isTransitioning = true;
+        hasPlayedInitialIntroThisSession = true;
         isMenuActive = false;
+        isTransitioning = true;
+        canAcceptInitialInput = false;
 
-        if (firstBackgroundVideo != null)
-            firstBackgroundVideo.Stop();
+        SetMainButtonsVisible(false);
+        SetMainButtonsInteractable(false);
 
-        if (firstBackgroundRawImage != null)
-            firstBackgroundRawImage.gameObject.SetActive(false);
-
-        if (pressAnyKeyRawImage != null)
-            pressAnyKeyRawImage.gameObject.SetActive(false);
-
-        if (firstVideoLoadingImage != null)
-            firstVideoLoadingImage.gameObject.SetActive(false);
-
-        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
-
-        if (indicator != null)
-            indicator.SetActive(false);
-
-        if (survivalIndicator != null)
-            survivalIndicator.SetActive(false);
-
+        if (indicator != null) indicator.SetActive(false);
+        if (survivalIndicator != null) survivalIndicator.SetActive(false);
         if (survivalMenuGroup != null)
         {
             survivalMenuGroup.alpha = 0f;
             survivalMenuGroup.interactable = false;
             survivalMenuGroup.blocksRaycasts = false;
         }
+        SetSurvivalButtonsInteractable(false);
 
+        if (pressAnyKeyRawImage != null)
+        {
+            if (pressAnyKeyCanvasGroup == null)
+                pressAnyKeyCanvasGroup = pressAnyKeyRawImage.GetComponent<CanvasGroup>() ??
+                                         pressAnyKeyRawImage.gameObject.AddComponent<CanvasGroup>();
+            pressAnyKeyCanvasGroup.alpha = 0f;
+            pressAnyKeyCanvasGroup.interactable = false;
+            pressAnyKeyCanvasGroup.blocksRaycasts = false;
+            pressAnyKeyRawImage.gameObject.SetActive(false);
+        }
+
+        if (firstBackgroundRawImage != null)
+        {
+            firstBackgroundRawImage.gameObject.SetActive(false);
+            Color color = firstBackgroundRawImage.color;
+            color.a = 0f;
+            firstBackgroundRawImage.color = color;
+        }
+
+        if (modeSelectRawImage != null)
+        {
+            modeSelectRawImage.gameObject.SetActive(false);
+            Color color = modeSelectRawImage.color;
+            color.a = 0f;
+            modeSelectRawImage.color = color;
+            modeSelectRawImage.raycastTarget = false;
+        }
+        if (modeVideoLoadingImage != null)
+            modeVideoLoadingImage.gameObject.SetActive(false);
+
+        if (firstVideoLoadingImage != null)
+        {
+            firstVideoLoadingImage.raycastTarget = false;
+            firstVideoLoadingImage.gameObject.SetActive(true);
+            SetImageAlpha(firstVideoLoadingImage, 1f);
+        }
+        bool videoReady = false;
+        if (firstBackgroundVideo != null && firstBackgroundRawImage != null &&
+            firstBackgroundVideo.clip != null)
+        {
+            float elapsed = 0f;
+            while (!firstBackgroundVideo.isPrepared && elapsed < videoPrepareTimeout)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            videoReady = firstBackgroundVideo.isPrepared;
+        }
+        else
+        {
+            Debug.LogWarning(
+                "[MainMenu] Intro video or RenderTexture target is not configured. The start prompt will use the black background.",
+                this);
+        }
+
+        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
+        if (firstVideoLoadingImage != null)
+            firstVideoLoadingImage.gameObject.SetActive(false);
+
+        if (videoReady)
+        {
+            firstBackgroundRawImage.raycastTarget = false;
+            firstBackgroundRawImage.gameObject.SetActive(true);
+            Color color = firstBackgroundRawImage.color;
+            color.a = 0f;
+            firstBackgroundRawImage.color = color;
+
+            firstBackgroundVideo.Play();
+            yield return firstBackgroundRawImage
+                .DOFade(1f, introVideoFadeDuration)
+                .SetEase(Ease.OutCubic)
+                .SetUpdate(true)
+                .WaitForCompletion();
+        }
+        else if (firstBackgroundVideo != null)
+        {
+            Debug.LogWarning(
+                "[MainMenu] Intro video did not prepare before timeout. Continuing with the black start screen.",
+                this);
+        }
+
+        if (pressAnyKeyRawImage != null)
+        {
+            pressAnyKeyRawImage.gameObject.SetActive(true);
+            pressAnyKeyCanvasGroup.alpha = 0f;
+            yield return pressAnyKeyCanvasGroup
+                .DOFade(1f, promptFadeDuration)
+                .SetEase(Ease.OutQuad)
+                .SetUpdate(true)
+                .WaitForCompletion();
+
+            pressAnyKeyCanvasGroup
+                .DOFade(promptPulseMinimumAlpha, promptPulseDuration)
+                .SetEase(Ease.InOutSine)
+                .SetLoops(-1, LoopType.Yoyo)
+                .SetUpdate(true);
+        }
+        else
+        {
+            Debug.LogWarning("[MainMenu] Press To Start visual is not assigned. The start input will still be enabled.", this);
+        }
+
+        canAcceptInitialInput = true;
+        isTransitioning = false;
+        entrySequenceRoutine = null;
+    }
+
+    /// <summary>
+    /// Re-entry in the same application session: skip the intro and show the
+    /// mode-selection menu directly. Button input is unlocked after its fade.
+    /// </summary>
+    private IEnumerator ReturnToModeSelectionSequence()
+    {
+        isTransitioning = true;
+        isMenuActive = false;
+        canAcceptInitialInput = false;
+
+        if (firstBackgroundVideo != null) firstBackgroundVideo.Stop();
+        if (firstBackgroundRawImage != null) firstBackgroundRawImage.gameObject.SetActive(false);
+        if (pressAnyKeyRawImage != null) pressAnyKeyRawImage.gameObject.SetActive(false);
+        if (firstVideoLoadingImage != null) firstVideoLoadingImage.gameObject.SetActive(false);
+        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
+
+        if (indicator != null) indicator.SetActive(false);
+        if (survivalIndicator != null) survivalIndicator.SetActive(false);
+        if (survivalMenuGroup != null)
+        {
+            survivalMenuGroup.alpha = 0f;
+            survivalMenuGroup.interactable = false;
+            survivalMenuGroup.blocksRaycasts = false;
+        }
         SetSurvivalButtonsInteractable(false);
 
         if (modeSelectVideo != null)
+        {
             modeSelectVideo.Stop();
-
+            modeVideoPreparationRequested = false;
+        }
         if (modeSelectRawImage != null)
         {
             modeSelectRawImage.raycastTarget = false;
@@ -1172,44 +1393,68 @@ public class MainMenu_UiHandler : MonoBehaviour
             modeSelectRawImage.color = color;
         }
 
-        // Make the actual mode buttons usable immediately. Background video
-        // preparation continues separately and can never block mode navigation.
         if (modeVideoLoadingImage != null)
         {
-            // This is a decorative placeholder behind the buttons; it must not
-            // consume touch raycasts while the mode-selection UI is active.
             modeVideoLoadingImage.raycastTarget = false;
             modeVideoLoadingImage.gameObject.SetActive(true);
             SetImageAlpha(modeVideoLoadingImage, 1f);
         }
 
-        SetMainButtonsVisible(true);
         RefreshStoryButtonLabel();
-        SetMainButtonsInteractable(true);
+        SetMainButtonsVisible(true);
+        SetMainButtonsAlpha(0f);
+        SetMainButtonsInteractable(false);
+
+        modeSelectionVideoRevealReady = false;
+        if (modeSelectVideo != null && modeSelectRawImage != null)
+            StartModeVideoPreparation();
+        else
+            modeSelectionVideoRevealReady = true;
+
+        yield return WaitForMenuVideoRevealWindow();
+        yield return FadeInMainButtons();
 
         if (menuAppearSFX != null && AudioManager.Instance != null)
             AudioManager.Instance.PlaySFX(menuAppearSFX);
 
+        SelectInitialMainButton();
         isMenuActive = true;
         isTransitioning = false;
-
-        if (modeSelectVideo != null && modeSelectRawImage != null)
-            StartCoroutine(PrepareAndPlayModeSelectionVideo());
-
-        yield break;
+        entrySequenceRoutine = null;
     }
+
+    private void StartModeVideoPreparation()
+    {
+        if (modeVideoPreparationCoroutine != null)
+            StopCoroutine(modeVideoPreparationCoroutine);
+
+        modeVideoPreparationCoroutine = StartCoroutine(PrepareAndPlayModeSelectionVideo());
+    }
+
 
     private IEnumerator PrepareAndPlayModeSelectionVideo()
     {
         if (modeSelectVideo == null || modeSelectRawImage == null)
+        {
+            modeSelectionVideoRevealReady = true;
             yield break;
+        }
 
-        if (!modeSelectVideo.isPrepared)
+        if (modeSelectVideo.clip == null)
+        {
+            modeSelectionVideoRevealReady = true;
+            Debug.LogWarning("[MainMenu] Mode-selection video clip is not assigned. Keeping the placeholder background.", this);
+            yield break;
+        }
+
+        if (!modeSelectVideo.isPrepared && !modeVideoPreparationRequested)
+        {
+            modeVideoPreparationRequested = true;
             modeSelectVideo.Prepare();
+        }
 
         float elapsed = 0f;
-        const float prepareTimeout = 6f;
-        while (!modeSelectVideo.isPrepared && elapsed < prepareTimeout)
+        while (!modeSelectVideo.isPrepared && elapsed < videoPrepareTimeout)
         {
             elapsed += Time.unscaledDeltaTime;
             yield return null;
@@ -1217,15 +1462,16 @@ public class MainMenu_UiHandler : MonoBehaviour
 
         if (!modeSelectVideo.isPrepared)
         {
+            modeSelectionVideoRevealReady = true;
             Debug.LogWarning(
-                "[MainMenu] Mode-selection video did not prepare in time. " +
-                "The buttons remain available over the placeholder background.",
+                "[MainMenu] Mode-selection video did not prepare before timeout. The buttons remain available over the placeholder.",
                 this);
             yield break;
         }
 
-        if (modeVideoLoadingImage != null)
-            modeVideoLoadingImage.gameObject.SetActive(false);
+        modeSelectionVideoRevealReady = true;
+        if (isSurvivalMenuActive || (isMenuActive && isTransitioning))
+            yield break;
 
         modeSelectRawImage.raycastTarget = false;
         modeSelectRawImage.gameObject.SetActive(true);
@@ -1233,194 +1479,111 @@ public class MainMenu_UiHandler : MonoBehaviour
         color.a = 0f;
         modeSelectRawImage.color = color;
 
-        modeSelectVideo.Stop();
         modeSelectVideo.Play();
 
-        yield return modeSelectRawImage
-            .DOFade(1f, 0.45f)
-            .SetEase(Ease.OutQuad)
-            .WaitForCompletion();
+        Sequence videoReveal = DOTween.Sequence();
+        videoReveal.SetUpdate(true);
+        videoReveal.Join(
+            modeSelectRawImage
+                .DOFade(1f, introVideoFadeDuration)
+                .SetEase(Ease.OutCubic));
+
+        if (modeVideoLoadingImage != null)
+        {
+            videoReveal.Join(
+                modeVideoLoadingImage
+                    .DOFade(0f, introVideoFadeDuration)
+                    .SetEase(Ease.OutQuad));
+        }
+
+        yield return videoReveal.WaitForCompletion();
+
+        if (modeVideoLoadingImage != null)
+            modeVideoLoadingImage.gameObject.SetActive(false);
     }
 
-
-    private IEnumerator MenuSequence()
-    {
-        yield return new WaitForSeconds(
-            0.75f
-        );
-
-
-        /*
-         * AnimateVideo ahora espera automáticamente
-         * hasta que el video esté preparado.
-         */
-        yield return AnimateVideo(
-            firstBackgroundVideo,
-            firstBackgroundRawImage,
-            firstVideoLoadingImage,
-            firstVideoLoadingText
-        );
-    }
 
 
     // =========================================================
     // PRESS ANY KEY → MAIN MENU
     // =========================================================
 
+    private IEnumerator WaitForMenuVideoRevealWindow()
+    {
+        float elapsed = 0f;
+        while (!modeSelectionVideoRevealReady && elapsed < buttonRevealSyncTimeout)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+    }
+
+
     private IEnumerator ModeSelectionSequence()
     {
-        // -----------------------------------------------------
-        // FADE PRESS ANY KEY BACKGROUND
-        // -----------------------------------------------------
+        canAcceptInitialInput = false;
 
-        yield return FadeOutVideo(
-            firstBackgroundVideo,
-            firstBackgroundRawImage,
-            0.35f
-        );
+        // Fade out the intro video and prompt together.
+        if (pressAnyKeyCanvasGroup != null)
+            DOTween.Kill(pressAnyKeyCanvasGroup);
 
+        Sequence exitSequence = DOTween.Sequence();
+        exitSequence.SetUpdate(true);
+        if (firstBackgroundRawImage != null && firstBackgroundRawImage.gameObject.activeInHierarchy)
+            exitSequence.Join(firstBackgroundRawImage.DOFade(0f, 0.35f).SetEase(Ease.InQuad));
+        if (pressAnyKeyCanvasGroup != null && pressAnyKeyRawImage != null && pressAnyKeyRawImage.gameObject.activeInHierarchy)
+            exitSequence.Join(pressAnyKeyCanvasGroup.DOFade(0f, 0.25f).SetEase(Ease.InQuad));
+        if (exitSequence.Duration() > 0f)
+            yield return exitSequence.WaitForCompletion();
+        else
+            exitSequence.Kill();
 
+        if (firstBackgroundRawImage != null)
+            firstBackgroundRawImage.gameObject.SetActive(false);
+        if (firstBackgroundVideo != null)
+            firstBackgroundVideo.Stop();
         if (pressAnyKeyRawImage != null)
-        {
-            pressAnyKeyRawImage
-                .gameObject
-                .SetActive(false);
-        }
-
-
+            pressAnyKeyRawImage.gameObject.SetActive(false);
         if (firstVideoLoadingImage != null)
-        {
-            firstVideoLoadingImage
-                .gameObject
-                .SetActive(false);
-        }
+            firstVideoLoadingImage.gameObject.SetActive(false);
+        StopLoadingAnimation(firstVideoLoadingText, ref firstLoadingTextCoroutine);
 
-
-        // -----------------------------------------------------
-        // PREPARE SECOND VIDEO
-        // -----------------------------------------------------
-
+        // The placeholder stays visible while the main menu video prepares.
         if (modeVideoLoadingImage != null)
         {
-            modeVideoLoadingImage
-                .gameObject
-                .SetActive(true);
-
-            SetImageAlpha(
-                modeVideoLoadingImage,
-                1f
-            );
+            modeVideoLoadingImage.raycastTarget = false;
+            modeVideoLoadingImage.gameObject.SetActive(true);
+            SetImageAlpha(modeVideoLoadingImage, 1f);
         }
-
-
-        // -----------------------------------------------------
-        // MAIN MENU VIDEO
-        // -----------------------------------------------------
-
-        if (
-            modeSelectRawImage != null &&
-            modeSelectVideo != null
-        )
-        {
-            /*
-             * Esperar al video sin mostrarlo todavía.
-             *
-             * Mientras esperamos:
-             * ModeVideoLoadingImage permanece visible.
-             */
-            yield return WaitForVideoPrepared(
-                modeSelectVideo
-            );
-
-
-            /*
-             * Ahora sí ocultamos la imagen
-             * estática y mostramos el video.
-             */
-            if (modeVideoLoadingImage != null)
-            {
-                modeVideoLoadingImage
-                    .gameObject
-                    .SetActive(false);
-            }
-
-
-            modeSelectRawImage
-                .gameObject
-                .SetActive(true);
-
-
-            modeSelectRawImage.color =
-                new Color(
-                    modeSelectRawImage.color.r,
-                    modeSelectRawImage.color.g,
-                    modeSelectRawImage.color.b,
-                    0f
-                );
-
-
-            modeSelectVideo.Play();
-
-
-            yield return modeSelectRawImage
-                .DOFade(
-                    1f,
-                    1.0f
-                )
-                .SetEase(Ease.OutQuad)
-                .WaitForCompletion();
-        }
-
-
-        // -----------------------------------------------------
-        // BUTTONS
-        // -----------------------------------------------------
-
-        SetMainButtonsVisible(
-            true
-        );
 
         RefreshStoryButtonLabel();
+        SetMainButtonsVisible(true);
+        SetMainButtonsAlpha(0f);
+        SetMainButtonsInteractable(false);
 
-        SetMainButtonsInteractable(
-            true
-        );
-
-
-        // -----------------------------------------------------
-        // AUDIO
-        // -----------------------------------------------------
-
-        if (
-            menuAppearSFX != null &&
-            AudioManager.Instance != null
-        )
+        // Start the video reveal first. If it is already prepared, its fade and
+        // the button fade begin together. Slow preparation never blocks the menu.
+        modeSelectionVideoRevealReady = false;
+        if (modeSelectVideo != null && modeSelectRawImage != null)
+            StartModeVideoPreparation();
+        else
         {
-            AudioManager.Instance.PlaySFX(
-                menuAppearSFX
-            );
+            modeSelectionVideoRevealReady = true;
+            Debug.LogWarning("[MainMenu] Main menu video or RawImage is not assigned. Showing buttons over the placeholder.", this);
         }
 
+        yield return WaitForMenuVideoRevealWindow();
+        yield return FadeInMainButtons();
 
-        // -----------------------------------------------------
-        // SELECT FIRST BUTTON
-        // -----------------------------------------------------
+        if (menuAppearSFX != null && AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(menuAppearSFX);
 
-        if (
-            navigation != null &&
-            buttons.Length > 0
-        )
-        {
-            navigation.AssignButton(
-                buttons[0].gameObject
-            );
-        }
-
-
+        SelectInitialMainButton();
         isMenuActive = true;
-
         isTransitioning = false;
+        entrySequenceRoutine = null;
     }
+
 
 
     // =========================================================
@@ -1448,6 +1611,7 @@ public class MainMenu_UiHandler : MonoBehaviour
     private IEnumerator OpenSurvivalMenuSequence()
     {
         isTransitioning = true;
+        isSurvivalMenuActive = true;
 
 
         // -----------------------------------------------------
@@ -1521,10 +1685,20 @@ public class MainMenu_UiHandler : MonoBehaviour
             );
         }
 
+        if (modeVideoLoadingImage != null && modeVideoLoadingImage.gameObject.activeInHierarchy)
+        {
+            sequence.Join(
+                modeVideoLoadingImage.DOFade(0f, survivalMenuFadeDuration)
+            );
+        }
+
 
         yield return sequence
             .SetEase(Ease.InOutQuad)
             .WaitForCompletion();
+
+        if (modeVideoLoadingImage != null)
+            modeVideoLoadingImage.gameObject.SetActive(false);
 
 
         // -----------------------------------------------------
@@ -1647,9 +1821,10 @@ public class MainMenu_UiHandler : MonoBehaviour
 
         if (modeSelectRawImage != null)
         {
-            modeSelectRawImage
-                .gameObject
-                .SetActive(true);
+            modeSelectRawImage.gameObject.SetActive(true);
+            Color rawColor = modeSelectRawImage.color;
+            rawColor.a = 0f;
+            modeSelectRawImage.color = rawColor;
         }
 
 
@@ -1659,13 +1834,10 @@ public class MainMenu_UiHandler : MonoBehaviour
              * Ya fue preparado al iniciar el menú.
              */
             if (!modeSelectVideo.isPrepared)
-            {
-                yield return WaitForVideoPrepared(
-                    modeSelectVideo
-                );
-            }
+                yield return WaitForVideoPrepared(modeSelectVideo);
 
-            modeSelectVideo.Play();
+            if (modeSelectVideo.isPrepared)
+                modeSelectVideo.Play();
         }
 
 
@@ -1700,38 +1872,42 @@ public class MainMenu_UiHandler : MonoBehaviour
             );
         }
 
+        if (modeVideoLoadingImage != null && modeVideoLoadingImage.gameObject.activeInHierarchy)
+        {
+            sequence.Join(
+                modeVideoLoadingImage.DOFade(0f, survivalMenuFadeDuration)
+            );
+        }
+
 
         yield return sequence
             .SetEase(Ease.InOutQuad)
             .WaitForCompletion();
 
 
+        if (modeVideoLoadingImage != null)
+            modeVideoLoadingImage.gameObject.SetActive(false);
+
         // -----------------------------------------------------
         // MAIN BUTTONS
         // -----------------------------------------------------
 
-        SetMainButtonsVisible(
-            true
-        );
-
-
-        SetMainButtonsInteractable(
-            true
-        );
+        yield return FadeInMainButtons();
 
 
         if (
             navigation != null &&
-            buttons.Length > 1
+            buttons != null &&
+            buttons.Length > 1 &&
+            buttons[1] != null
         )
         {
-            navigation.AssignButton(
-                buttons[1].gameObject
-            );
+            navigation.AssignButton(buttons[1].gameObject);
         }
 
 
         menuTransitionRoutine = null;
+        isSurvivalMenuActive = false;
 
         isTransitioning = false;
     }
@@ -1813,9 +1989,17 @@ public class MainMenu_UiHandler : MonoBehaviour
         {
             if (button != null)
             {
-                button.gameObject.SetActive(
-                    value
-                );
+                button.gameObject.SetActive(value);
+                if (!value)
+                {
+                    button.interactable = false;
+                    CanvasGroup group = button.GetComponent<CanvasGroup>();
+                    if (group != null)
+                    {
+                        group.interactable = false;
+                        group.blocksRaycasts = false;
+                    }
+                }
             }
         }
     }
@@ -1828,113 +2012,94 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (buttons == null)
             return;
 
+        if (mainButtonCanvasGroups == null || mainButtonCanvasGroups.Length != buttons.Length)
+            CacheMainButtonCanvasGroups();
 
-        foreach (
-            Button button
-            in buttons
-        )
+        for (int i = 0; i < buttons.Length; i++)
         {
+            Button button = buttons[i];
             if (button != null)
+                button.interactable = value;
+
+            CanvasGroup group = mainButtonCanvasGroups != null && i < mainButtonCanvasGroups.Length
+                ? mainButtonCanvasGroups[i]
+                : null;
+            if (group != null)
             {
-                button.interactable =
-                    value;
+                group.interactable = value;
+                group.blocksRaycasts = value;
             }
         }
     }
 
-
-    // =========================================================
-    // VIDEO APPEAR
-    // =========================================================
-    private Coroutine firstLoadingTextCoroutine;
-    private IEnumerator AnimateVideo(
-        VideoPlayer videoPlayer,
-        RawImage rawImage,
-        Image loadingImage,
-        TextMeshProUGUI loadingText = null
-    )
+    private void SetMainButtonsAlpha(float alpha)
     {
-        if (
-         videoPlayer == null ||
-         rawImage == null
-     )
+        if (mainButtonCanvasGroups == null)
+            return;
+
+        foreach (CanvasGroup group in mainButtonCanvasGroups)
         {
+            if (group != null)
+                group.alpha = alpha;
+        }
+    }
+
+    private IEnumerator FadeInMainButtons()
+    {
+        if (buttons == null)
             yield break;
-        }
 
-        if (loadingImage != null)
+        if (mainButtonCanvasGroups == null || mainButtonCanvasGroups.Length != buttons.Length)
+            CacheMainButtonCanvasGroups();
+
+        SetMainButtonsVisible(true);
+        SetMainButtonsInteractable(false);
+
+        Sequence sequence = DOTween.Sequence();
+        sequence.SetUpdate(true);
+        int tweenCount = 0;
+
+        for (int i = 0; i < buttons.Length; i++)
         {
-            loadingImage.gameObject.SetActive(true);
-            SetImageAlpha(loadingImage, 1f);
+            Button button = buttons[i];
+            CanvasGroup group = mainButtonCanvasGroups != null && i < mainButtonCanvasGroups.Length
+                ? mainButtonCanvasGroups[i]
+                : null;
+
+            if (button == null || group == null)
+                continue;
+
+            Transform buttonTransform = button.transform;
+            Vector3 targetScale = buttonTransform.localScale;
+            Vector3 startScale = targetScale * mainMenuButtonStartScale;
+            float startTime = i * mainMenuButtonStagger;
+
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            buttonTransform.localScale = startScale;
+
+            sequence.Insert(startTime, group.DOFade(1f, mainMenuButtonFadeDuration).SetEase(Ease.OutCubic));
+            sequence.Insert(startTime, buttonTransform.DOScale(targetScale, mainMenuButtonFadeDuration).SetEase(Ease.OutBack));
+            tweenCount++;
         }
 
-        StartLoadingAnimation(
-            loadingText,
-            ref firstLoadingTextCoroutine
-        );
+        if (tweenCount > 0)
+            yield return sequence.WaitForCompletion();
+        else
+            sequence.Kill();
 
-        yield return WaitForVideoPrepared(
-            videoPlayer
-        );
+        SetMainButtonsInteractable(true);
+    }
 
-        StopLoadingAnimation(
-            loadingText,
-            ref firstLoadingTextCoroutine
-        );
+    private void SelectInitialMainButton()
+    {
+        if (navigation == null || buttons == null || buttons.Length == 0 || buttons[0] == null)
+            return;
 
-        if (loadingImage != null)
-        {
-            loadingImage.gameObject.SetActive(false);
-        }
-
-        rawImage.gameObject.SetActive(true);
-
-        Color color = rawImage.color;
-        color.a = 0f;
-        rawImage.color = color;
-
-        videoPlayer.Play();
-
-        yield return rawImage
-            .DOFade(1f, 0.35f)
-            .SetEase(Ease.OutQuad)
-            .WaitForCompletion();
+        navigation.AssignButton(buttons[0].gameObject);
     }
 
 
-    // =========================================================
-    // VIDEO FADE OUT
-    // =========================================================
 
-    private IEnumerator FadeOutVideo(
-        VideoPlayer videoPlayer,
-        RawImage rawImage,
-        float duration
-    )
-    {
-        if (
-            videoPlayer == null ||
-            rawImage == null
-        )
-        {
-            yield break;
-        }
-
-
-        yield return rawImage
-            .DOFade(
-                0f,
-                duration
-            )
-            .SetEase(Ease.InQuad)
-            .WaitForCompletion();
-
-
-        rawImage
-            .gameObject
-            .SetActive(false);
-
-
-        videoPlayer.Stop();
-    }
 }

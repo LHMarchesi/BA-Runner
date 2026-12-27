@@ -1031,6 +1031,10 @@ MonoBehaviour:
     m_Key: LEVELSELECT_SWITCH_TO_STORY
     m_Metadata:
       m_Items: []
+  - m_Id: 51729245542825984
+    m_Key: UI_GALLERY
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
