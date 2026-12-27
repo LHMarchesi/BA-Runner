@@ -596,10 +596,6 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (localizeEvent != null && localizeEvent.enabled)
         {
             localizeEvent.enabled = false;
-            Debug.Log(
-                "[MainMenu] Disabled static LocalizeStringEvent on the Story/NG+ CTA. " +
-                "MainMenu_UiHandler now controls its localized campaign label.",
-                this);
         }
     }
 
@@ -631,15 +627,6 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (storyButtonLabel == null)
             storyButtonLabel = buttons[0].GetComponentInChildren<TMP_Text>(true);
 
-        if (storyButtonLabel == null)
-        {
-            Debug.LogWarning(
-                "[MainMenu] El botón Historia/New Game+ no tiene un TMP_Text hijo asignado.",
-                this
-            );
-            return;
-        }
-
         ProgressionManager progression = ProgressionManager.Instance;
         string entryKey;
         string fallbackText;
@@ -669,7 +656,7 @@ public class MainMenu_UiHandler : MonoBehaviour
             bool canContinueStory = progression != null &&
                                     progression.HasCheckpointForCampaign(CampaignMode.Story);
             entryKey = canContinueStory ? continueEntryKey : storyEntryKey;
-            fallbackText = canContinueStory ? "Continuar" : "Historia";
+            fallbackText = canContinueStory ? "CONTINUAR" : "HISTORIA";
         }
 
         // Set an immediate safe label before the localization lookup completes.
@@ -677,13 +664,7 @@ public class MainMenu_UiHandler : MonoBehaviour
         storyButtonLabel.text = fallbackText;
 
         bool ngPlusUnlocked = progression != null && progression.CanUnlockNewGamePlus();
-        Debug.Log(
-            $"[MainMenu] Campaign CTA refresh | NG+ Unlocked={ngPlusUnlocked} | " +
-            $"NG+ Started={progression?.IsNewGamePlusStarted ?? false} | " +
-            $"NG+ Completed={progression?.IsNewGamePlusCampaignCompleted ?? false} | " +
-            $"Key={entryKey} | Fallback='{fallbackText}'.",
-            this);
-
+       
         if (storyLabelLocalizationCoroutine != null)
         {
             StopCoroutine(storyLabelLocalizationCoroutine);
@@ -712,10 +693,6 @@ public class MainMenu_UiHandler : MonoBehaviour
         if (string.IsNullOrWhiteSpace(localizationTable) ||
             string.IsNullOrWhiteSpace(entryKey))
         {
-            Debug.LogWarning(
-                "[MainMenu] Falta configurar la tabla o la Entry Key de localización del botón Historia.",
-                this
-            );
             storyButtonLabel.text = fallbackText;
             storyLabelLocalizationCoroutine = null;
             yield break;
@@ -734,19 +711,8 @@ public class MainMenu_UiHandler : MonoBehaviour
             ? localizedOperation.Result
             : null;
 
-        if (string.IsNullOrWhiteSpace(localizedText) || localizedText == entryKey)
-        {
-            Debug.LogWarning(
-                $"[MainMenu] No se encontró la entrada '{entryKey}' en la tabla '{localizationTable}'. Se usará '{fallbackText}'.",
-                this
-            );
-            localizedText = fallbackText;
-        }
 
         storyButtonLabel.text = localizedText;
-        Debug.Log(
-            $"[MainMenu] Campaign CTA localized | Key={entryKey} | Text='{localizedText}'.",
-            this);
         storyLabelLocalizationCoroutine = null;
     }
 
@@ -768,13 +734,11 @@ public class MainMenu_UiHandler : MonoBehaviour
         ProgressionManager progression = ProgressionManager.Instance;
         if (progression == null)
         {
-            Debug.LogError("[MainMenu] ProgressionManager.Instance es null.", this);
             return;
         }
 
         if (transition == null)
         {
-            Debug.LogError("[MainMenu] SceneTransition no está asignado.", this);
             return;
         }
 
@@ -782,13 +746,11 @@ public class MainMenu_UiHandler : MonoBehaviour
         // Old Story checkpoints are intentionally not resumable from this button.
         if (progression.CanUnlockNewGamePlus())
         {
-            Debug.Log("[MainMenu] Primary campaign button selected NEW GAME+ route.", this);
             StartOrContinueNewGamePlusFromMenu(progression);
             return;
         }
 
         // Before NG+ unlock, the main CTA continues or starts Story as before.
-        Debug.Log("[MainMenu] Primary campaign button selected STORY route.", this);
         if (!progression.TrySetNewGamePlusActive(false))
             return;
 

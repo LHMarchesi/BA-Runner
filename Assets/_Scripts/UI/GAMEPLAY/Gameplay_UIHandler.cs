@@ -207,7 +207,6 @@ public class Gameplay_UIHandler : MonoBehaviour
             return;
         }
         GameManager.Instance.IsOutro = true;
-        Debug.Log($"[Gameplay UI] Continue Win | Level: {ProgressionManager.Instance?.CurrentLevel?.name ?? "NULL"} | IsOutro: {GameManager.Instance.IsOutro}");
         transitionToCinematics.StartTransition(SceneTransition.transitionTo.Cinematics);
     }
     IEnumerator LoseSequence()
@@ -220,19 +219,20 @@ public class Gameplay_UIHandler : MonoBehaviour
             yield return despedidoImage.DOFade(1, 0.5f).WaitForCompletion();
         }
         yield return new WaitForSeconds(3f);
+
         if (countDown != null) countDown.gameObject.SetActive(true);
         if (countDownText != null) countDownText.gameObject.SetActive(true);
         if (countDown != null) countDown.color = new Color(1, 1, 1, 0);
         if (countDownText != null) countDownText.alpha = 0;
         if (countDown != null) yield return countDown.DOFade(1, 0.5f).WaitForCompletion();
         if (countDownText != null) yield return countDownText.DOFade(1, 0.5f).WaitForCompletion();
-        for (int i = 10; i >= 0; i--)
+        for (int i = 20; i >= 0; i--)
         {
             if (countDownText != null)
             {
                 countDownText.text = "CONTINUE " + i.ToString() + "?";
-                countDownText.transform.localScale = Vector3.one * 1.5f;
-                countDownText.transform.DOScale(1f, 0.2f);
+                countDownText.transform.localScale = Vector3.one * 2.5f;
+                countDownText.transform.DOScale(1.35f, 0.4f);
             }
             if (AudioManager.Instance != null && countdownBeep != null) AudioManager.Instance.PlaySFX(countdownBeep);
             yield return new WaitForSeconds(1f);
@@ -405,7 +405,7 @@ public class Gameplay_UIHandler : MonoBehaviour
             Sequence reveal = DOTween.Sequence().SetUpdate(true);
             reveal.Append(star.DOFade(1f, 0.08f).SetUpdate(true));
             reveal.Join(
-                star.transform.DOScale(1.48f, newStarRevealDuration * 0.72f)
+                star.transform.DOScale(2.7f, newStarRevealDuration * 0.72f)
                     .SetEase(Ease.OutBack)
                     .SetUpdate(true));
 
@@ -439,7 +439,7 @@ public class Gameplay_UIHandler : MonoBehaviour
             }
 
             reveal.Append(
-                star.transform.DOScale(1f, 0.12f)
+                star.transform.DOScale(1.5f, 0.12f)
                     .SetEase(Ease.OutBounce)
                     .SetUpdate(true));
 
