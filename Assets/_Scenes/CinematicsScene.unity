@@ -417,11 +417,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1809834811}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -3.8, y: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 39.18}
   m_SizeDelta: {x: 64.439, y: 60}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &138710441
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2067,11 +2067,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1058234717}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.3, y: 14}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 17}
   m_SizeDelta: {x: 64.439, y: 60}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &512272287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4803,6 +4803,7 @@ GameObject:
   - component: {fileID: 1058234720}
   - component: {fileID: 1058234719}
   - component: {fileID: 1058234718}
+  - component: {fileID: 1058234721}
   m_Layer: 5
   m_Name: PreviousNode
   m_TagString: Untagged
@@ -4827,8 +4828,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -86, y: 34.5}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: -521.7015, y: 34.5}
+  m_SizeDelta: {x: 931.4016, y: 862.0862}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1058234718
 MonoBehaviour:
@@ -4852,10 +4853,10 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 0}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -4912,6 +4913,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1058234716}
   m_CullTransparentMesh: 1
+--- !u!114 &1058234721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1058234716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af80f9a884a4bf545ae6d3f23c42d338, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonFeedback
+  visualTarget: {fileID: 512272286}
+  pressedScale: 0.838
+  pressDuration: 0.1
+  releaseDuration: 0.14
+  pressEase: 29
+  releaseEase: 27
+  ignoreTimeScale: 1
 --- !u!1 &1093136612
 GameObject:
   m_ObjectHideFlags: 0
@@ -5388,6 +5408,7 @@ GameObject:
   - component: {fileID: 1286384032}
   - component: {fileID: 1286384031}
   - component: {fileID: 1286384030}
+  - component: {fileID: 1286384033}
   m_Layer: 5
   m_Name: NextNode
   m_TagString: Untagged
@@ -5412,8 +5433,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 86, y: 34.5}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 452.2574, y: 34.5}
+  m_SizeDelta: {x: 792.5135, y: 790.4152}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1286384030
 MonoBehaviour:
@@ -5437,10 +5458,10 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 0}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -5497,6 +5518,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1286384028}
   m_CullTransparentMesh: 1
+--- !u!114 &1286384033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1286384028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af80f9a884a4bf545ae6d3f23c42d338, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonFeedback
+  visualTarget: {fileID: 1939376311}
+  pressedScale: 0.838
+  pressDuration: 0.1
+  releaseDuration: 0.14
+  pressEase: 29
+  releaseEase: 27
+  ignoreTimeScale: 1
 --- !u!1 &1290415026
 GameObject:
   m_ObjectHideFlags: 0
@@ -7531,6 +7571,7 @@ GameObject:
   - component: {fileID: 1809834814}
   - component: {fileID: 1809834813}
   - component: {fileID: 1809834812}
+  - component: {fileID: 1809834815}
   m_Layer: 5
   m_Name: PauseNode
   m_TagString: Untagged
@@ -7555,8 +7596,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 34.5}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 112, y: 862.09}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1809834812
 MonoBehaviour:
@@ -7580,10 +7621,10 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 0}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -7640,6 +7681,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1809834810}
   m_CullTransparentMesh: 1
+--- !u!114 &1809834815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809834810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af80f9a884a4bf545ae6d3f23c42d338, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonFeedback
+  visualTarget: {fileID: 138710440}
+  pressedScale: 0.838
+  pressDuration: 0.1
+  releaseDuration: 0.14
+  pressEase: 29
+  releaseEase: 27
+  ignoreTimeScale: 1
 --- !u!1 &1857508019
 GameObject:
   m_ObjectHideFlags: 0
@@ -8507,11 +8567,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1286384029}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 2.4000854, y: 13.5}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 17.000015}
   m_SizeDelta: {x: 64.439, y: 60}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1939376312
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9391,6 +9451,7 @@ GameObject:
   - component: {fileID: 2129378374}
   - component: {fileID: 2129378373}
   - component: {fileID: 2129378372}
+  - component: {fileID: 2129378375}
   m_Layer: 5
   m_Name: QuickSave
   m_TagString: Untagged
@@ -9415,8 +9476,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 172, y: 34.5}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 172.00014, y: 17}
+  m_SizeDelta: {x: 114.2713, y: 112.675}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &2129378372
 MonoBehaviour:
@@ -9440,10 +9501,10 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 0}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -9500,6 +9561,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2129378370}
   m_CullTransparentMesh: 1
+--- !u!114 &2129378375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129378370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af80f9a884a4bf545ae6d3f23c42d338, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonFeedback
+  visualTarget: {fileID: 1862617128}
+  pressedScale: 0.838
+  pressDuration: 0.1
+  releaseDuration: 0.14
+  pressEase: 29
+  releaseEase: 27
+  ignoreTimeScale: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -9511,8 +9591,8 @@ SceneRoots:
   - {fileID: 745157475}
   - {fileID: 907675715}
   - {fileID: 1536353638}
-  - {fileID: 1234137088}
   - {fileID: 1644265252}
+  - {fileID: 1234137088}
   - {fileID: 1024003448}
   - {fileID: 673214198}
   - {fileID: 2015654189}
