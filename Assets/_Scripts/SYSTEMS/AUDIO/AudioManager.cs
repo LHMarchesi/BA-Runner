@@ -30,118 +30,79 @@ public class AudioManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
-
         ConfigureAudioSources();
     }
 
     private void ConfigureAudioSources()
     {
-        if (musicSource == null)
-        {
-            Debug.LogError(
-                "[AudioManager] Music Source no est� asignado."
-            );
-        }
-        else
-        {
-            musicSource.playOnAwake = false;
-            musicSource.loop = true;
-            musicSource.spatialBlend = 0f;
-            musicSource.mute = false;
-
-            if (controlMusic != null)
-            {
-                musicSource.outputAudioMixerGroup =
-                    controlMusic;
-            }
-        }
-
-        if (sfxSource == null)
-        {
-            Debug.LogError(
-                "[AudioManager] SFX Source no est� asignado."
-            );
-        }
-        else
-        {
-            sfxSource.playOnAwake = false;
-            sfxSource.loop = false;
-            sfxSource.spatialBlend = 0f;
-            sfxSource.mute = false;
-
-            if (controlSFX != null)
-            {
-                sfxSource.outputAudioMixerGroup =
-                    controlSFX;
-            }
-        }
+        ConfigureMusicSource();
+        ConfigureSfxSource(sfxSource, controlSFX);
+        ConfigureSfxSource(dialogueSFXSource, controlSFX);
     }
 
-    public void PlayDialogueSFX(
-    AudioClip clip,
-    float volume = 1f
-)
+    private void ConfigureMusicSource()
     {
-        if (clip == null)
-            return;
-
-        if (dialogueSFXSource == null)
+        if (musicSource == null)
         {
-            Debug.LogWarning(
-                "[AudioManager] Dialogue SFX Source no est� asignado."
-            );
-
+            Debug.LogError("[AudioManager] Music Source no está asignado.", this);
             return;
         }
 
+        musicSource.playOnAwake = false;
+        musicSource.loop = true;
+        musicSource.spatialBlend = 0f;
+        musicSource.mute = false;
+
+        if (controlMusic != null)
+            musicSource.outputAudioMixerGroup = controlMusic;
+    }
+
+    private void ConfigureSfxSource(AudioSource source, AudioMixerGroup mixerGroup)
+    {
+        if (source == null)
+            return;
+
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = 0f;
+        source.mute = false;
+
+        if (mixerGroup != null)
+            source.outputAudioMixerGroup = mixerGroup;
+    }
+
+    public void PlayDialogueSFX(AudioClip clip, float volume = 1f)
+    {
+        if (clip == null || dialogueSFXSource == null)
+            return;
 
         dialogueSFXSource.Stop();
-
-        dialogueSFXSource.pitch =
-            Random.Range(0.95f, 1.05f);
-
-        dialogueSFXSource.PlayOneShot(
-            clip,
-            Mathf.Clamp01(volume)
-        );
+        dialogueSFXSource.pitch = Random.Range(0.95f, 1.05f);
+        dialogueSFXSource.PlayOneShot(clip, Mathf.Clamp01(volume));
     }
 
     public void StopDialogueSFX()
     {
-        if (dialogueSFXSource == null)
-            return;
-
-        dialogueSFXSource.Stop();
+        if (dialogueSFXSource != null)
+            dialogueSFXSource.Stop();
     }
+
     public void PlaySFX(AudioClip clip)
     {
-        if (clip == null)
+        if (clip == null || sfxSource == null)
             return;
 
-        if (sfxSource == null)
-        {
-            return;
-        }
-
-        sfxSource.pitch =
-            Random.Range(0.95f, 1.05f);
-
-        sfxSource.PlayOneShot(
-            clip
-        );
+        sfxSource.pitch = Random.Range(0.95f, 1.05f);
+        sfxSource.PlayOneShot(clip);
     }
 
     public void PlayMusic(AudioClip clip)
     {
-        if (clip == null)
+        if (clip == null || musicSource == null)
             return;
 
-
-        if (musicSource.clip == clip &&
-            musicSource.isPlaying)
-        {
+        if (musicSource.clip == clip && musicSource.isPlaying)
             return;
-        }
 
         musicSource.Stop();
         musicSource.clip = clip;
@@ -158,5 +119,11 @@ public class AudioManager : MonoBehaviour
 
         musicSource.Stop();
         musicSource.clip = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }

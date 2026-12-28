@@ -2478,7 +2478,6 @@ RectTransform:
   - {fileID: 1318071044}
   - {fileID: 199293406}
   - {fileID: 2067385899}
-  - {fileID: 1985725536}
   - {fileID: 1835735404}
   - {fileID: 1312763737}
   - {fileID: 2056417566}
@@ -3872,7 +3871,7 @@ AudioSource:
   m_GameObject: {fileID: 515671903}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: -8927998040540856649, guid: 7090130030bced44da79a139daced72e, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -15154,6 +15153,15 @@ MonoBehaviour:
   menuAppearSFX: {fileID: 8300000, guid: 62dad0d1ee3a90fe0a1174e43f58fcd3, type: 3}
   transition: {fileID: 1718852740}
   survivalMenuFadeDuration: 0.4
+  videoPrepareTimeout: 12
+  introVideoFadeDuration: 0.7
+  buttonRevealSyncTimeout: 1.25
+  promptFadeDuration: 0.35
+  promptPulseDuration: 1.25
+  promptPulseMinimumAlpha: 0.72
+  mainMenuButtonFadeDuration: 0.45
+  mainMenuButtonStagger: 0.07
+  mainMenuButtonStartScale: 0.97
 --- !u!95 &1847012365
 Animator:
   serializedVersion: 7
@@ -16238,16 +16246,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1985725535}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.87077, y: 0.87077, z: 0.87077}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 323132201}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 1028.9744, y: 475.44128}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1985725537
@@ -18241,6 +18249,7 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 551372263}
+  - {fileID: 1985725536}
   - {fileID: 1847012363}
   - {fileID: 689033640}
   - {fileID: 745157475}

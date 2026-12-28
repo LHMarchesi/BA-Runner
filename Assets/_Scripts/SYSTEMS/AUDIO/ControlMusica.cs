@@ -1,12 +1,16 @@
 using UnityEngine;
 using UnityEngine.Audio;
 
-public class ControlMusica : MonoBehaviour
+/// <summary>
+/// Compatibility bridge for any legacy UnityEvent still targeting this class.
+/// All values are redirected to the shared AudioSettingsController store.
+/// </summary>
+public sealed class ControlMusica : MonoBehaviour
 {
-  [SerializeField] private AudioMixer audioMixer;
+    [SerializeField] private AudioMixer audioMixer;
 
-  public void ControldeMusica (float Slider)
-  {
-     audioMixer.SetFloat ("VolumenMusica", Mathf.Log10 (Slider) * 20);
-  }
+    public void ControldeMusica(float sliderValue)
+    {
+        AudioSettingsController.SetMusicVolumeGlobal(sliderValue, audioMixer);
+    }
 }

@@ -8505,9 +8505,22 @@ MonoBehaviour:
   vehicleText: {fileID: 1597904305}
   paintText: {fileID: 709933422}
   paintSwatch: {fileID: 0}
+  paintIconImage: {fileID: 0}
+  paintIconFallbackText: {fileID: 0}
   engineText: {fileID: 698090153}
   defenseText: {fileID: 2331801}
   utilityText: {fileID: 47114941}
+  engineIconImage: {fileID: 0}
+  defenseIconImage: {fileID: 0}
+  utilityIconImage: {fileID: 0}
+  engineIconFallbackText: {fileID: 0}
+  defenseIconFallbackText: {fileID: 0}
+  utilityIconFallbackText: {fileID: 0}
+  engineLevelText: {fileID: 0}
+  defenseLevelText: {fileID: 0}
+  utilityLevelText: {fileID: 0}
+  shopCatalog: {fileID: 0}
+  catalogResourcesPath: SurvivalShopCatalog
   runDetailsText: {fileID: 436418955}
   unavailableText: {fileID: 345481270}
   vehiclePreviewAnchor: {fileID: 0}
@@ -9191,7 +9204,6 @@ RectTransform:
   - {fileID: 1773010398}
   - {fileID: 958928224}
   - {fileID: 641163141}
-  - {fileID: 2061258898}
   - {fileID: 1217237008}
   - {fileID: 1161022123}
   - {fileID: 1576225109}
@@ -12974,16 +12986,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2061258896}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.99932003, y: 0.99932003, z: 0.99932003}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1349123365}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 900.4829, y: 502.11093}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2079029276
@@ -13292,6 +13304,7 @@ SceneRoots:
   - {fileID: 825928802}
   - {fileID: 844575894}
   - {fileID: 1707368402}
+  - {fileID: 2061258898}
   - {fileID: 1086997347}
   - {fileID: 742882706}
   - {fileID: 1985509129}

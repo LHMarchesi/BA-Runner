@@ -1,12 +1,16 @@
 using UnityEngine;
 using UnityEngine.Audio;
 
-public class ControlSFX : MonoBehaviour
+/// <summary>
+/// Compatibility bridge for any legacy UnityEvent still targeting this class.
+/// All values are redirected to the shared AudioSettingsController store.
+/// </summary>
+public sealed class ControlSFX : MonoBehaviour
 {
     [SerializeField] private AudioMixer audioMixer;
 
-    public void ControldeSFX (float Slider2)
+    public void ControldeSFX(float sliderValue)
     {
-        audioMixer.SetFloat ("VolumenSFX", Mathf.Log10(Slider2) * 20);
+        AudioSettingsController.SetSfxVolumeGlobal(sliderValue, audioMixer);
     }
 }
