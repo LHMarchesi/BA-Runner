@@ -1035,6 +1035,10 @@ MonoBehaviour:
     m_Key: UI_GALLERY
     m_Metadata:
       m_Items: []
+  - m_Id: 51816656390078464
+    m_Key: SETTINGS_TUTORIAL
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

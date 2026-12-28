@@ -1038,6 +1038,10 @@ MonoBehaviour:
     m_Localized: GALERIA
     m_Metadata:
       m_Items: []
+  - m_Id: 51816656390078464
+    m_Localized: TUTORIAL HUD
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
