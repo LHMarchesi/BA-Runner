@@ -14,6 +14,8 @@ GameObject:
   - component: {fileID: 6968278738962382352}
   - component: {fileID: -7128634764213041947}
   - component: {fileID: 7276993302952650245}
+  - component: {fileID: 87073520244723213}
+  - component: {fileID: 8480488258688071316}
   m_Layer: 5
   m_Name: Bus
   m_TagString: Untagged
@@ -199,3 +201,73 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &87073520244723213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4691921660047537743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe5a9144417fd6943b526c86d0adc29e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SortingGroupAutoSetup
+  inheritFromLaneHierarchy: 1
+  fallbackSortingLayerName: Lane_Front
+  fallbackSortingOrder: 0
+  sortingOrderOffset: 0
+  sortAtRoot: 1
+--- !u!114 &8480488258688071316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4691921660047537743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db70e0ea77f5ac47a8f4565a9406397, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.ShadowCaster2D
+  m_ShadowGroup: 0
+  m_Priority: 3
+  m_ComponentVersion: 5
+  m_HasRenderer: 1
+  m_UseRendererSilhouette: 1
+  m_CastsShadows: 1
+  m_SelfShadows: 0
+  m_AlphaCutoff: 0.1
+  m_ApplyToSortingLayers: 35f5ecd949862f14f75de196adf96dad85ebdeee
+  m_ShapePath:
+  - {x: -10.535945, y: -3.3118849, z: 0}
+  - {x: -10.440048, y: 4.174999, z: 0}
+  - {x: 10.440048, y: 4.174999, z: 0}
+  - {x: 10.20029, y: -3.2639322, z: 0}
+  - {x: -6.065796, y: -3.3325922, z: 0}
+  m_ShapePathHash: -790248487
+  m_InstanceId: 0
+  m_ShadowShape2DComponent: {fileID: 0}
+  m_ShadowShape2DProvider:
+    rid: -2
+  m_ShadowCastingSource: 1
+  m_ShadowMesh:
+    m_Mesh: {fileID: 0}
+    m_LocalBounds:
+      m_Center: {x: -0.047947884, y: 0.42120337, z: 0}
+      m_Extent: {x: 10.487997, y: 3.7537956, z: 0}
+    m_EdgeProcessing: 1
+    m_TrimEdge: 5
+    m_FlipX: 0
+    m_FlipY: 0
+    m_InitialTrim: 5
+  m_CastingOption: 1
+  m_PreviousTrimEdge: 5
+  m_PreviousEdgeProcessing: 1
+  m_PreviousShadowCastingSource: 1
+  m_PreviousShadowShape2DSource: {fileID: 7276993302952650245}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }

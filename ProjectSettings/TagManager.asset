@@ -42,6 +42,21 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: BG_FAR
+    uniqueID: 809172965
+    locked: 0
+  - name: BG_MID
+    uniqueID: 2948140611
+    locked: 0
+  - name: BG_NEAR
+    uniqueID: 3113614555
+    locked: 0
+  - name: BG_FRONT
+    uniqueID: 1536139883
+    locked: 0
+  - name: Road
+    uniqueID: 4007586693
+    locked: 0
   - name: Lane_Back
     uniqueID: 2909665709
     locked: 0

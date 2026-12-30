@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a042e82c0994a04389caacb082d9243, type: 3}
+  m_Name: LVL01FRONT-BackgroundShadowProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundShadowProfile
+  levelId: Level01
+  layerId: Layer1
+  targetSortingLayers:
+  - Road
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  maxCastersPerSegment: 8
+  runtimeShadowsEnabled: 1
+  materialEntries:
+  - sourceMaterial: {fileID: 2100000, guid: 86e4d22d763826e4f860939759ef2581, type: 2}
+    sourceTexture: {fileID: 2800000, guid: a1889e6729d999047bd171257edf0af1, type: 3}
+    contours:
+    - contourName: Building_00
+      sourcePixelArea: 148410
+      normalizedPoints:
+      - {x: 0.27197266, y: 0.069846675}
+      - {x: 0.42333984, y: 0.069846675}
+      - {x: 0.42333984, y: 0.14139694}
+      - {x: 0.42871094, y: 0.14139694}
+      - {x: 0.42871094, y: 0.1669506}
+      - {x: 0.42236328, y: 0.1669506}
+      - {x: 0.42236328, y: 0.8415673}
+      - {x: 0.421875, y: 0.8432709}
+      - {x: 0.39990234, y: 0.8432709}
+      - {x: 0.39990234, y: 0.8926746}
+      - {x: 0.40234375, y: 0.89608175}
+      - {x: 0.40185547, y: 0.91141397}
+      - {x: 0.29492188, y: 0.91141397}
+      - {x: 0.29492188, y: 0.83816016}
+      - {x: 0.27246094, y: 0.83816016}
+      - {x: 0.27246094, y: 0.17035775}
+      - {x: 0.2680664, y: 0.17035775}
+      - {x: 0.26757812, y: 0.16865417}
+      - {x: 0.26757812, y: 0.14480409}
+      - {x: 0.2680664, y: 0.14310052}
+      - {x: 0.27148438, y: 0.14310052}
+      shadowCasterPrefab: {fileID: 7897083497946282911, guid: 84e7d4a7698e3ff40bb96123972265d4, type: 3}
+    - contourName: Building_01
+      sourcePixelArea: 137214
+      normalizedPoints:
+      - {x: 0.74316406, y: 0.13458262}
+      - {x: 0.8232422, y: 0.13458262}
+      - {x: 0.8232422, y: 1}
+      - {x: 0.70410156, y: 1}
+      - {x: 0.6899414, y: 0.86882454}
+      - {x: 0.6899414, y: 0.14480409}
+      - {x: 0.6904297, y: 0.14310052}
+      - {x: 0.6977539, y: 0.14310052}
+      - {x: 0.6977539, y: 0.14139694}
+      - {x: 0.7207031, y: 0.13969335}
+      - {x: 0.7207031, y: 0.13798977}
+      - {x: 0.7324219, y: 0.13798977}
+      - {x: 0.7324219, y: 0.1362862}
+      - {x: 0.74316406, y: 0.1362862}
+      shadowCasterPrefab: {fileID: 5444979066833577763, guid: 0e79a02b805d80c42839139fdb3edaf4, type: 3}
+    - contourName: Building_02
+      sourcePixelArea: 129524
+      normalizedPoints:
+      - {x: 0.0546875, y: 0}
+      - {x: 0.16748047, y: 0}
+      - {x: 0.16748047, y: 0.07155026}
+      - {x: 0.171875, y: 0.085178874}
+      - {x: 0.17236328, y: 0.103918225}
+      - {x: 0.171875, y: 0.10562181}
+      - {x: 0.16894531, y: 0.10562181}
+      - {x: 0.16894531, y: 0.16354345}
+      - {x: 0.16699219, y: 0.16865417}
+      - {x: 0.16699219, y: 0.9335605}
+      - {x: 0.1665039, y: 0.93526405}
+      - {x: 0.14697266, y: 0.93526405}
+      - {x: 0.14697266, y: 0.9693356}
+      - {x: 0.07470703, y: 0.9693356}
+      - {x: 0.07470703, y: 0.9335605}
+      - {x: 0.05517578, y: 0.9335605}
+      - {x: 0.0546875, y: 0.10732538}
+      - {x: 0.051757812, y: 0.10732538}
+      - {x: 0.051757812, y: 0.093696766}
+      - {x: 0.0546875, y: 0.07495741}
+      shadowCasterPrefab: {fileID: 441244745018597266, guid: 6e2e362a5255cb248a277d09933126b2, type: 3}

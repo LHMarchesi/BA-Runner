@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 /// NegativeX makes the image travel right.
 /// </summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(SortingGroup))]
 public sealed class BackgroundMaterialSequence : MonoBehaviour
 {
     public enum ScrollDirection
@@ -84,6 +84,7 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         public Transform transform;
         public MeshRenderer renderer;
         public Material runtimeMaterial;
+        public BackgroundShadowSegmentRuntime shadowRuntime;
         public int materialIndex;
     }
 
@@ -92,12 +93,18 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
 
     private MeshFilter sourceMeshFilter;
     private MeshRenderer sourceRenderer;
+    private SortingGroup sequenceSortingGroup;
+    private bool sortingGroupCreatedAtRuntime;
     private Mesh sourceMesh;
     private bool originalRendererEnabled;
     private bool initialized;
     private bool isScrolling;
     private bool runtimeSequenceInitialized;
     private bool hasPendingExternalConfiguration;
+
+    // Each EnvironmentLayerConfig owns its own profile. The sequence applies
+    // that profile to every generated segment and refreshes it on material recycle.
+    private BackgroundShadowProfile shadowProfile;
 
     private Vector3 localRightDirection;
     private Vector3 segmentDepthOffsetLocal;
@@ -122,6 +129,7 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
     public bool IsInitialized => initialized;
     public int BaseSortingOrder => baseSortingOrder;
     public string EffectiveSortingLayerName => SortingLayer.IDToName(baseSortingLayerId);
+    public BackgroundShadowProfile ActiveShadowProfile => shadowProfile;
 
     private bool MovesLeft => direction == ScrollDirection.PositiveX;
 
@@ -129,6 +137,19 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
     {
         sourceMeshFilter = GetComponent<MeshFilter>();
         sourceRenderer = GetComponent<MeshRenderer>();
+        sequenceSortingGroup = GetComponent<SortingGroup>();
+        if (sequenceSortingGroup == null)
+        {
+            // RequireComponent adds this in normal editor workflows. Keep a runtime
+            // fallback for existing scene objects that already had this script.
+            sequenceSortingGroup = gameObject.AddComponent<SortingGroup>();
+            sortingGroupCreatedAtRuntime = true;
+            Debug.LogWarning(
+                "[BackgroundMaterialSequence] A SortingGroup was added at runtime. " +
+                "For Mesh + Sprite sorting, add it in Edit Mode to this sequence root " +
+                "and set Sorting Type to 'Sort 3D As 2D'.",
+                this);
+        }
 
         // Preserve the scene-authored anchor and scale. Camera fitting must be
         // calculated from this baseline, never compounded from a previously fitted scale.
@@ -273,6 +294,11 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         runtimeSequence.Clear();
         runtimeSequence.AddRange(validatedMaterials);
 
+        // IMPORTANT: shadow profiles are per EnvironmentProfile layer.
+        // Assign the profile before RestartSequence so newly created segments
+        // immediately receive the correct profile (including Layer 2/3).
+        shadowProfile = config.shadowProfile;
+
         backgroundMaterials = config.materials;
         startingMaterialIndex = Mathf.Clamp(
             config.startingMaterialIndex,
@@ -375,7 +401,9 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         if (logSetup)
         {
             Debug.Log(
-                $"[BackgroundMaterialSequence] Initialized {segments.Count} world segments using {runtimeSequence.Count} material(s). Sorting Layer: {SortingLayer.IDToName(baseSortingLayerId)}, base order: {baseSortingOrder}, step: {sortingOrderStep}. Segment width: {segmentWorldWidth:F2} world units.",
+                $"[BackgroundMaterialSequence] Initialized {segments.Count} world segments using {runtimeSequence.Count} material(s). " +
+                $"Shadow Profile: {(shadowProfile != null ? shadowProfile.name : "<None>")}. " +
+                $"Sorting Layer: {SortingLayer.IDToName(baseSortingLayerId)}, base order: {baseSortingOrder}, step: {sortingOrderStep}. Segment width: {segmentWorldWidth:F2} world units.",
                 this);
         }
 
@@ -415,25 +443,63 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
 
     private void ResolveSortingSettings()
     {
-        baseSortingOrder = sourceRenderer.sortingOrder + sortingOrderOffset;
-        baseSortingLayerId = sourceRenderer.sortingLayerID;
+        // IMPORTANT:
+        // A SortingGroup manually configured on the sequence host is the source
+        // of truth. The source MeshRenderer is only a disabled template and may
+        // still be on Default, so reading it unconditionally would overwrite the
+        // BG_FAR / BG_MID / BG_NEAR / BG_FRONT layer chosen in the Inspector.
+        bool hasAuthoredSortingGroup =
+            sequenceSortingGroup != null && !sortingGroupCreatedAtRuntime;
 
-        if (string.IsNullOrWhiteSpace(sortingLayerOverride))
-            return;
-
-        SortingLayer[] availableLayers = SortingLayer.layers;
-        for (int i = 0; i < availableLayers.Length; i++)
+        if (hasAuthoredSortingGroup)
         {
-            if (availableLayers[i].name == sortingLayerOverride)
+            baseSortingLayerId = sequenceSortingGroup.sortingLayerID;
+            baseSortingOrder = sequenceSortingGroup.sortingOrder;
+        }
+        else
+        {
+            // Fallback for legacy scene objects whose SortingGroup is only added
+            // during Play Mode, or before the Editor setup utility is run.
+            baseSortingLayerId = sourceRenderer.sortingLayerID;
+            baseSortingOrder = sourceRenderer.sortingOrder;
+        }
+
+        baseSortingOrder += sortingOrderOffset;
+
+        // An explicit override takes precedence over both the authored group and
+        // the source renderer. This is useful when EnvironmentProfile sequences
+        // need a stable sorting layer independent of the template renderer.
+        if (!string.IsNullOrWhiteSpace(sortingLayerOverride))
+        {
+            SortingLayer[] availableLayers = SortingLayer.layers;
+            bool found = false;
+
+            for (int i = 0; i < availableLayers.Length; i++)
             {
+                if (availableLayers[i].name != sortingLayerOverride)
+                    continue;
+
                 baseSortingLayerId = availableLayers[i].id;
-                return;
+                found = true;
+                break;
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning(
+                    $"[BackgroundMaterialSequence] Sorting Layer '{sortingLayerOverride}' was not found. " +
+                    $"Using '{SortingLayer.IDToName(baseSortingLayerId)}'.",
+                    this);
             }
         }
 
-        Debug.LogWarning(
-            $"[BackgroundMaterialSequence] Sorting Layer '{sortingLayerOverride}' was not found. Inheriting '{sourceRenderer.sortingLayerName}'.",
-            this);
+        if (sequenceSortingGroup != null)
+        {
+            sequenceSortingGroup.sortingLayerID = baseSortingLayerId;
+            sequenceSortingGroup.sortingOrder = baseSortingOrder;
+            // Sorting Type (especially 'Sort 3D As 2D') is intentionally left
+            // untouched. Configure it in Edit Mode on the sequence host.
+        }
     }
 
     /// <summary>
@@ -638,6 +704,12 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         MeshRenderer childRenderer = child.AddComponent<MeshRenderer>();
         CopyRendererSettings(sourceRenderer, childRenderer);
 
+        // One shadow runtime per generated segment. It owns/reuses the caster
+        // prefabs belonging to the material currently displayed by this segment.
+        BackgroundShadowSegmentRuntime shadowRuntime =
+            child.AddComponent<BackgroundShadowSegmentRuntime>();
+        shadowRuntime.Initialize(sourceMesh);
+
         Material runtimeMaterial = new Material(segmentShader)
         {
             name = $"{child.name}_RuntimeMaterial"
@@ -650,6 +722,7 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
             transform = child.transform,
             renderer = childRenderer,
             runtimeMaterial = runtimeMaterial,
+            shadowRuntime = shadowRuntime,
             materialIndex = materialIndex
         };
 
@@ -692,6 +765,20 @@ public sealed class BackgroundMaterialSequence : MonoBehaviour
         segment.runtimeMaterial.SetColor(ColorId, tint);
         segment.runtimeMaterial.SetFloat(FadeFractionId, overlapFraction);
         segment.runtimeMaterial.SetFloat(FadeFromRightId, MovesLeft ? 0f : 1f);
+
+        // The profile lookup uses the original source material/texture, not the
+        // generated Lit runtime material. The same method runs when a segment
+        // is recycled to a different material, keeping its shadows in sync.
+        if (segment.shadowRuntime != null)
+        {
+            segment.shadowRuntime.Apply(
+                shadowProfile,
+                source,
+                texture,
+                sourceMesh,
+                source.GetTextureScale(sourceTextureProperty),
+                source.GetTextureOffset(sourceTextureProperty));
+        }
 
         segment.materialIndex = materialIndex;
 

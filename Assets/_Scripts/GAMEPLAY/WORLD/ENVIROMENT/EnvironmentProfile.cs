@@ -22,8 +22,11 @@ public class EnvironmentLayerConfig
     [Min(0f)]
     public float speed = 0.4f;
 
-    public EnvironmentScrollDirection direction =
-        EnvironmentScrollDirection.PositiveX;
+    public EnvironmentScrollDirection direction = EnvironmentScrollDirection.PositiveX;
+
+    [Header("2D Lighting / Shadows")]
+    [Tooltip("One profile for this level and this parallax layer. It contains a contour entry for each material in the sequence.")]
+    public BackgroundShadowProfile shadowProfile;
 }
 
 [CreateAssetMenu(

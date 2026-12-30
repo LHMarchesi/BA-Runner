@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class SpawnManager : MonoBehaviour
 {
@@ -13,6 +14,19 @@ public class SpawnManager : MonoBehaviour
     [Header("Lane GameObject Layer")]
     [SerializeField] private bool inheritLaneLayer = true;
     [SerializeField] private bool applyLayerToObstacleChildren = true;
+
+    [Header("Spawned Obstacle Sorting")]
+    [Tooltip("Ensures each spawned obstacle has its own SortingGroup.")]
+    [SerializeField] private bool ensureSortingGroupOnSpawn = true;
+    [Tooltip("When possible, copy Sorting Layer and Order from a SortingGroup or Renderer on the lane/its parents.")]
+    [SerializeField] private bool inheritSortingFromLane = true;
+    [Tooltip("Fallback layer if the lane has no SortingGroup/Renderer. Must exist in Project Settings > Tags and Layers.")]
+    [SerializeField] private string frontObstacleSortingLayerFallback = "Lane_Front";
+    [Tooltip("Fallback layer if the lane has no SortingGroup/Renderer. Change this to your project's actual rear-lane Sorting Layer.")]
+    [SerializeField] private string rearObstacleSortingLayerFallback = "Default";
+    [SerializeField] private int obstacleSortingOrderOffset = 0;
+    [Tooltip("Lets each obstacle sort independently of any SortingGroup on its lane parent.")]
+    [SerializeField] private bool sortObstaclesAtRoot = true;
 
     private WaveConfig currentWaveConfig;
     private MultiTypePool pool;
@@ -246,6 +260,9 @@ public class SpawnManager : MonoBehaviour
         if (inheritLaneLayer)
             ApplyLayerRecursively(obstacle.transform, lane.gameObject.layer, applyLayerToObstacleChildren);
 
+        if (ensureSortingGroupOnSpawn)
+            ApplyObstacleSortingGroup(obstacle.transform, lane, entry.obstacleConfig.spawnSide);
+
         ObstacleConfig capturedConfig = entry.obstacleConfig;
         obstacle.OnDespawn = () => pool.Return(capturedConfig, obstacle);
 
@@ -259,6 +276,114 @@ public class SpawnManager : MonoBehaviour
 
         if (changingLane != null)
             changingLane.ConfigureLanes(lanes, entry.laneIndex);
+    }
+
+
+    private void ApplyObstacleSortingGroup(
+        Transform obstacleRoot,
+        Transform lane,
+        ObstacleConfig.SpawnSide spawnSide)
+    {
+        if (obstacleRoot == null)
+            return;
+
+        SortingGroup sortingGroup = obstacleRoot.GetComponent<SortingGroup>();
+        if (sortingGroup == null)
+            sortingGroup = obstacleRoot.gameObject.AddComponent<SortingGroup>();
+
+        int sortingLayerId = 0;
+        int sortingOrder = 0;
+        bool resolved = false;
+
+        if (inheritSortingFromLane && lane != null)
+            resolved = TryGetSortingFromLaneHierarchy(lane, out sortingLayerId, out sortingOrder);
+
+        if (!resolved)
+        {
+            string fallbackName = spawnSide == ObstacleConfig.SpawnSide.Front
+                ? frontObstacleSortingLayerFallback
+                : rearObstacleSortingLayerFallback;
+
+            resolved = TryGetSortingLayerId(fallbackName, out sortingLayerId);
+            sortingOrder = 0;
+        }
+
+        if (!resolved)
+        {
+            Renderer fallbackRenderer = obstacleRoot.GetComponent<Renderer>();
+            if (fallbackRenderer == null)
+                fallbackRenderer = obstacleRoot.GetComponentInChildren<Renderer>(true);
+
+            if (fallbackRenderer != null)
+            {
+                sortingLayerId = fallbackRenderer.sortingLayerID;
+                sortingOrder = fallbackRenderer.sortingOrder;
+                resolved = true;
+            }
+        }
+
+        if (!resolved)
+        {
+            sortingLayerId = SortingLayer.NameToID("Default");
+            sortingOrder = 0;
+            Debug.LogWarning(
+                $"[SpawnManager] Could not resolve a Sorting Layer for '{obstacleRoot.name}'. " +
+                "The SortingGroup was added using Default. Configure the lane or fallback Sorting Layer fields.",
+                obstacleRoot);
+        }
+
+        sortingGroup.sortingLayerID = sortingLayerId;
+        sortingGroup.sortingOrder = sortingOrder + obstacleSortingOrderOffset;
+        sortingGroup.sortAtRoot = sortObstaclesAtRoot;
+    }
+
+    private static bool TryGetSortingFromLaneHierarchy(
+        Transform lane,
+        out int sortingLayerId,
+        out int sortingOrder)
+    {
+        // Prefer the closest explicitly configured SortingGroup on the lane chain.
+        for (Transform current = lane; current != null; current = current.parent)
+        {
+            SortingGroup group = current.GetComponent<SortingGroup>();
+            if (group != null)
+            {
+                sortingLayerId = group.sortingLayerID;
+                sortingOrder = group.sortingOrder;
+                return true;
+            }
+
+            Renderer renderer = current.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                sortingLayerId = renderer.sortingLayerID;
+                sortingOrder = renderer.sortingOrder;
+                return true;
+            }
+        }
+
+        sortingLayerId = 0;
+        sortingOrder = 0;
+        return false;
+    }
+
+    private static bool TryGetSortingLayerId(string layerName, out int layerId)
+    {
+        if (!string.IsNullOrWhiteSpace(layerName))
+        {
+            SortingLayer[] layers = SortingLayer.layers;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (layers[i].name == layerName)
+                {
+                    layerId = layers[i].id;
+                    return true;
+                }
+            }
+        }
+
+        layerId = 0;
+        return false;
     }
 
     private static void ApplyLayerRecursively(Transform root, int layer, bool includeChildren)

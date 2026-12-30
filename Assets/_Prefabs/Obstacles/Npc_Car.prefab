@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8023895619909361649}
   - component: {fileID: 5276897648720953461}
   - component: {fileID: 8677434954385155805}
+  - component: {fileID: 7215889076691915448}
   m_Layer: 5
   m_Name: GameObject
   m_TagString: Untagged
@@ -43,9 +44,9 @@ SpriteRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2717139877912032914}
   m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 0
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
@@ -60,7 +61,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 305940e9b981f374e9cbd9a69955810e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -166,6 +167,60 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 7
+--- !u!114 &7215889076691915448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2717139877912032914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db70e0ea77f5ac47a8f4565a9406397, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.ShadowCaster2D
+  m_ShadowGroup: 0
+  m_Priority: 3
+  m_ComponentVersion: 5
+  m_HasRenderer: 1
+  m_UseRendererSilhouette: 1
+  m_CastsShadows: 1
+  m_SelfShadows: 0
+  m_AlphaCutoff: 0.1
+  m_ApplyToSortingLayers: 85ebdeeeadf96dad35f5ecd9f75de19649862f14
+  m_ShapePath:
+  - {x: -13.255005, y: -8.362045, z: 0}
+  - {x: -13.255005, y: 8.362045, z: 0}
+  - {x: 3.5088196, y: 8.120386, z: 0}
+  - {x: 5.7695374, y: 3.3494635, z: 0}
+  - {x: 13.266657, y: 1.9047856, z: 0}
+  - {x: 13.254974, y: -8.362045, z: 0}
+  m_ShapePathHash: -1145183698
+  m_InstanceId: 0
+  m_ShadowShape2DComponent: {fileID: 0}
+  m_ShadowShape2DProvider:
+    rid: -2
+  m_ShadowCastingSource: 1
+  m_ShadowMesh:
+    m_Mesh: {fileID: 0}
+    m_LocalBounds:
+      m_Center: {x: 0.0058259964, y: 0, z: 0}
+      m_Extent: {x: 13.260831, y: 8.362045, z: 0}
+    m_EdgeProcessing: 1
+    m_TrimEdge: 4
+    m_FlipX: 0
+    m_FlipY: 0
+    m_InitialTrim: 4
+  m_CastingOption: 1
+  m_PreviousTrimEdge: 4
+  m_PreviousEdgeProcessing: 1
+  m_PreviousShadowCastingSource: 1
+  m_PreviousShadowShape2DSource: {fileID: 8023895619909361649}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!1 &4691921660047537743
 GameObject:
   m_ObjectHideFlags: 0
@@ -177,6 +232,7 @@ GameObject:
   - component: {fileID: 7846418602798210480}
   - component: {fileID: 7502237706231732570}
   - component: {fileID: 9159881991680800944}
+  - component: {fileID: 7343277865437029677}
   m_Layer: 5
   m_Name: Npc_Car
   m_TagString: Untagged
@@ -233,3 +289,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44981a5c2f2b9d84dab64ccdf027f222, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StraightMoveBehavior
+--- !u!114 &7343277865437029677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4691921660047537743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe5a9144417fd6943b526c86d0adc29e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SortingGroupAutoSetup
+  inheritFromLaneHierarchy: 1
+  fallbackSortingLayerName: Lane_Front
+  fallbackSortingOrder: 0
+  sortingOrderOffset: 0
+  sortAtRoot: 1

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Layer_3
-  m_Shader: {fileID: 10750, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: b259840578d0a2f4db63c37281eef5f5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -27,9 +27,40 @@ Material:
         m_Texture: {fileID: 2800000, guid: ca02479527927a742a447b787591ca57, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WindowMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _Brightness: 1
+    - _Contrast: 1
     - _Cutoff: 0.5
-    m_Colors: []
+    - _EmissionStrength: 0
+    - _EmissionThreshold: 0.75
+    - _EntryFadeFraction: 0.12
+    - _FadeFromRightEdge: 0
+    - _Saturation: 1
+    - _WindowAnimationSpeed: 0.08
+    - _WindowDensity: 0.55
+    - _WindowEmission: 2
+    - _WindowFlicker: 0.035
+    - _WindowTransition: 0.18
+    m_Colors:
+    - _AmbientTint: {r: 0.65, g: 0.72, b: 0.88, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1, g: 0.65, b: 0.3, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _WindowColor: {r: 1, g: 0.72, b: 0.38, a: 1}
+    - _WindowGrid: {r: 128, g: 32, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

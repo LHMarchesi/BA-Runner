@@ -107,6 +107,7 @@ GameObject:
   - component: {fileID: 5398605415455529165}
   - component: {fileID: 3140786792053739303}
   - component: {fileID: 3545705883176470068}
+  - component: {fileID: -1219589123581062738}
   m_Layer: 5
   m_Name: Player
   m_TagString: Untagged
@@ -155,6 +156,7 @@ MonoBehaviour:
   maxReturnForce: 300
   damping: 0.8
   brakingForce: 2
+  forwardBoostWorldMultiplier: 2.5
   crashSound: {fileID: 8300000, guid: 1fb7bdd4777bf6feba371d99fbd9078d, type: 3}
   startSound: {fileID: 8300000, guid: 3b172ee4713a4acd389dcfec6c83d329, type: 3}
   moveLaneSound: {fileID: 8300000, guid: 0da3f43629b6aa1afa83a20fdbe8e870, type: 3}
@@ -408,9 +410,9 @@ SpriteRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3764500245973759094}
   m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 0
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
@@ -425,7 +427,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 305940e9b981f374e9cbd9a69955810e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -504,6 +506,23 @@ MonoBehaviour:
   playerOrderOffset: 1
   addMissingLaneSortingGroups: 1
   logSetup: 1
+--- !u!114 &-1219589123581062738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3764500245973759094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe5a9144417fd6943b526c86d0adc29e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SortingGroupAutoSetup
+  inheritFromLaneHierarchy: 1
+  fallbackSortingLayerName: Lane_Front
+  fallbackSortingOrder: 0
+  sortingOrderOffset: 0
+  sortAtRoot: 1
 --- !u!1 &5642344158055755962
 GameObject:
   m_ObjectHideFlags: 0
