@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a042e82c0994a04389caacb082d9243, type: 3}
+  m_Name: Lvl7_EnvProfile_Layer2_ShadowProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundShadowProfile
+  levelId: Lvl7_EnvProfile
+  layerId: Layer2
+  targetSortingLayers:
+  - Road
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  maxCastersPerSegment: 8
+  runtimeShadowsEnabled: 1
+  materialEntries:
+  - sourceLevelId: Lvl7_EnvProfile
+    sourceLayerId: Layer2
+    sourceMaterial: {fileID: 2100000, guid: fb0f1672a45ac804f8000e122b300713, type: 2}
+    sourceTexture: {fileID: 2800000, guid: b197696b07b972b40873918647dfb02d, type: 3}
+    contours:
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.14092954, y: 0.40758923}
+      - {x: 0.13593204, y: 0.89579505}
+      - {x: 0.31184408, y: 0.89579505}
+      - {x: 0.30884558, y: 0.40061527}
+      shadowCasterPrefab: {fileID: 124736002732298065, guid: 3082e47479ec6df4298b8d70a6fb653f, type: 3}
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.6656672, y: 0.4145638}
+      - {x: 0.6606697, y: 0.4982562}
+      - {x: 0.68065965, y: 0.5087177}
+      - {x: 0.6836582, y: 0.59589714}
+      - {x: 0.6896552, y: 0.75979495}
+      - {x: 0.69865066, y: 0.81558967}
+      - {x: 0.7496252, y: 0.8295388}
+      - {x: 0.7496252, y: 0.96205133}
+      - {x: 0.8245877, y: 0.993436}
+      - {x: 0.85157424, y: 0.96205133}
+      - {x: 0.8545727, y: 0.87487197}
+      - {x: 0.84557724, y: 0.41107684}
+      shadowCasterPrefab: {fileID: 6571284249496991387, guid: 6e7eacc8315dc094dbb550b3daa18181, type: 3}
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.8835583, y: 0.42502534}
+      - {x: 0.8845577, y: 0.8295388}
+      - {x: 0.9105448, y: 0.8469743}
+      - {x: 0.9165418, y: 1}
+      - {x: 0.9795103, y: 0.993436}
+      - {x: 0.9795103, y: 0.82256424}
+      - {x: 0.9965018, y: 0.81907725}
+      - {x: 1, y: 0.40410224}
+      shadowCasterPrefab: {fileID: 3463968002563203566, guid: edbb77ba8313195409c560600e198aea, type: 3}

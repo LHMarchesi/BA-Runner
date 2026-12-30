@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a042e82c0994a04389caacb082d9243, type: 3}
+  m_Name: Lvl7_EnvProfile_Layer1_ShadowProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundShadowProfile
+  levelId: Lvl7_EnvProfile
+  layerId: Layer1
+  targetSortingLayers:
+  - Road
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  maxCastersPerSegment: 8
+  runtimeShadowsEnabled: 1
+  materialEntries:
+  - sourceLevelId: Lvl7_EnvProfile
+    sourceLayerId: Layer1
+    sourceMaterial: {fileID: 2100000, guid: 5aab45e5cc3c24a49bf1267dca0998e0, type: 2}
+    sourceTexture: {fileID: 2800000, guid: d6c241b63001b7a4bb4fd17c47d03ac8, type: 3}
+    contours:
+    - contourName: Building_00
+      sourcePixelArea: 129428
+      normalizedPoints:
+      - {x: 0.4560547, y: 0.13458262}
+      - {x: 0.45377314, y: 1}
+      - {x: 0.33251953, y: 1}
+      - {x: 0.33203125, y: 0.1362862}
+      - {x: 0.33251953, y: 0.13287905}
+      shadowCasterPrefab: {fileID: 3045402774715811551, guid: 7ebe4960e2f03dc429d64ba5c09616f7, type: 3}
+    - contourName: Building_01
+      sourcePixelArea: 118348
+      normalizedPoints:
+      - {x: 0.111816406, y: 0.11754685}
+      - {x: 0.11230469, y: 0.119250424}
+      - {x: 0.111944035, y: 0.9969236}
+      - {x: 0, y: 1}
+      - {x: 0, y: 0.119250424}
+      shadowCasterPrefab: {fileID: 6036221945055095954, guid: 9ca43c4009b319b46801744224417ff1, type: 3}

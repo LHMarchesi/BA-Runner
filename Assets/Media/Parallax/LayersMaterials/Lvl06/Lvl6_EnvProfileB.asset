@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a3256d2efcfd2a4c8d48c3747517a5f, type: 3}
+  m_Name: Lvl6_EnvProfileB
+  m_EditorClassIdentifier: Assembly-CSharp::EnvironmentProfile
+  background:
+    materials:
+    - {fileID: 2100000, guid: dd47498f56e4a9841963bf0dc1067cfa, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.1
+    direction: 0
+    shadowProfile: {fileID: 0}
+  layer1:
+    materials:
+    - {fileID: 2100000, guid: 51b9ce80a6075924996facba52731d1d, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 1
+    direction: 0
+    shadowProfile: {fileID: 11400000, guid: 772a2998690cdd74c93941bcba6f3f32, type: 2}
+  layer2:
+    materials:
+    - {fileID: 2100000, guid: 6acab6c6b957c0042b648c5ac39fb1bf, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.6
+    direction: 0
+    shadowProfile: {fileID: 11400000, guid: 3f2540872cb88904d92acebe410e2b67, type: 2}
+  layer3:
+    materials:
+    - {fileID: 2100000, guid: eaa37c99ddd330842ab46a8f0fae819c, type: 2}
+    startingMaterialIndex: 0
+    loopMaterials: 1
+    speed: 0.4
+    direction: 0
+    shadowProfile: {fileID: 0}
+  lightingSetup: {fileID: 0}

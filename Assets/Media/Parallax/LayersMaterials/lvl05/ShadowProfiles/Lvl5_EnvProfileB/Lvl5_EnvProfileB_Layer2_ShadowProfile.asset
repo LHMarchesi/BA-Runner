@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a042e82c0994a04389caacb082d9243, type: 3}
+  m_Name: Lvl5_EnvProfileB_Layer2_ShadowProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundShadowProfile
+  levelId: Lvl5_EnvProfileB
+  layerId: Layer2
+  targetSortingLayers:
+  - Road
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  maxCastersPerSegment: 8
+  runtimeShadowsEnabled: 1
+  materialEntries:
+  - sourceLevelId: Lvl5_EnvProfileB
+    sourceLayerId: Layer2
+    sourceMaterial: {fileID: 2100000, guid: 6acab6c6b957c0042b648c5ac39fb1bf, type: 2}
+    sourceTexture: {fileID: 2800000, guid: 893dcec0cf9a11349902d2b839637fce, type: 3}
+    contours:
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.042978514, y: 0.3744614}
+      - {x: 0.045977015, y: 0.8556927}
+      - {x: 0.087956026, y: 0.87661576}
+      - {x: 0.12393804, y: 0.83128196}
+      - {x: 0.12393804, y: 0.41281998}
+      shadowCasterPrefab: {fileID: 4597880852515236052, guid: a1804bbb91459a242bdbc0ea2688fbdc, type: 3}
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.3578211, y: 0.290769}
+      - {x: 0.3538231, y: 0.9149744}
+      - {x: 0.4047976, y: 0.9672821}
+      - {x: 0.43978012, y: 0.9254359}
+      - {x: 0.4617691, y: 0.65343565}
+      - {x: 0.4617691, y: 0.38143533}
+      shadowCasterPrefab: {fileID: 7919701029827426344, guid: 7e2639f21c0bc6746ac5a345568d15fb, type: 3}
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.60069966, y: 0.33958915}
+      - {x: 0.5917042, y: 0.7022564}
+      - {x: 0.64067966, y: 0.7964104}
+      - {x: 0.6856572, y: 0.709231}
+      - {x: 0.6896552, y: 0.3535383}
+      shadowCasterPrefab: {fileID: 8291374133380765565, guid: 3b3a45830bc515347bfce0f1b9400dae, type: 3}
+    - contourName: Manual Building
+      sourcePixelArea: 0
+      normalizedPoints:
+      - {x: 0.81059474, y: 0.36748683}
+      - {x: 0.8145928, y: 0.8522051}
+      - {x: 0.83458275, y: 0.9254359}
+      - {x: 0.85957026, y: 0.94635904}
+      - {x: 0.87056476, y: 0.8522051}
+      - {x: 0.8845577, y: 0.3744614}
+      shadowCasterPrefab: {fileID: 1285226655662695648, guid: 05ac05120b528054e8d229e45471583a, type: 3}

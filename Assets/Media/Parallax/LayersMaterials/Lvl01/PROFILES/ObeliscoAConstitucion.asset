@@ -35,7 +35,7 @@ MonoBehaviour:
     loopMaterials: 1
     speed: 0.5
     direction: 0
-    shadowProfile: {fileID: 11400000, guid: 58c2b1e59a3e3484a8ca43980b99ebb2, type: 2}
+    shadowProfile: {fileID: 0}
   layer3:
     materials:
     - {fileID: 2100000, guid: ffbea047f9925bd4fb81f3b7b3dcfd65, type: 2}
@@ -43,5 +43,5 @@ MonoBehaviour:
     loopMaterials: 1
     speed: 0.3
     direction: 0
-    shadowProfile: {fileID: 0}
+    shadowProfile: {fileID: 11400000, guid: 58c2b1e59a3e3484a8ca43980b99ebb2, type: 2}
   lightingSetup: {fileID: 11400000, guid: 30d27f66a8251a649bc440a9a594d22c, type: 2}

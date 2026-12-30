@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a042e82c0994a04389caacb082d9243, type: 3}
+  m_Name: Lvl5_EnvProfileB_Layer1_ShadowProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundShadowProfile
+  levelId: Lvl5_EnvProfileB
+  layerId: Layer1
+  targetSortingLayers:
+  - Road
+  - Lane_Back
+  - Lane_MiddleBack
+  - Lane_MiddleFront
+  - Lane_Front
+  maxCastersPerSegment: 8
+  runtimeShadowsEnabled: 1
+  materialEntries:
+  - sourceLevelId: Lvl5_EnvProfileB
+    sourceLayerId: Layer1
+    sourceMaterial: {fileID: 2100000, guid: 278877fe0b02b4f4d85bb237a148d55a, type: 2}
+    sourceTexture: {fileID: 2800000, guid: b5402ef6d11941e4aa7a8f8b07ebc156, type: 3}
+    contours:
+    - contourName: Building_00
+      sourcePixelArea: 213771
+      normalizedPoints:
+      - {x: 0.6982422, y: 0}
+      - {x: 0.89501953, y: 0}
+      - {x: 0.89404297, y: 0.7649063}
+      - {x: 0.87841797, y: 0.78194207}
+      - {x: 0.8779297, y: 0.8109029}
+      - {x: 0.86083984, y: 0.82964224}
+      - {x: 0.8613281, y: 0.9028961}
+      - {x: 0.7729492, y: 0.9863714}
+      - {x: 0.7626953, y: 0.9829642}
+      - {x: 0.75439453, y: 0.97274274}
+      - {x: 0.75341797, y: 0.95229983}
+      - {x: 0.7480469, y: 0.9318569}
+      - {x: 0.74072266, y: 0.93526405}
+      - {x: 0.6977539, y: 0.78534925}
+      shadowCasterPrefab: {fileID: 9212001500587370168, guid: 0db4c7a19d49c624f8485b5bfaf82da0, type: 3}
+    - contourName: Building_01
+      sourcePixelArea: 106741
+      normalizedPoints:
+      - {x: 0.12011719, y: 0}
+      - {x: 0.22851562, y: 0}
+      - {x: 0.22509766, y: 0.70017034}
+      - {x: 0.20189905, y: 0.7249233}
+      - {x: 0.20289856, y: 0.98646206}
+      - {x: 0.17871094, y: 0.96592844}
+      - {x: 0.17871094, y: 0.92163545}
+      - {x: 0.1484375, y: 0.88245314}
+      - {x: 0.1484375, y: 0.69335604}
+      - {x: 0.12011719, y: 0.67632025}
+      shadowCasterPrefab: {fileID: 6299289463963623045, guid: 56c768b95b61477459830e3db798fcda, type: 3}
