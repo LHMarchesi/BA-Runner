@@ -24,6 +24,10 @@ public class BackgroundSequenceDirector : MonoBehaviour
     [Tooltip("Optional profile used only if no OnRoadEnvironmentChanged event was received before Start.")]
     [SerializeField] private EnvironmentProfile initialProfile;
 
+    [Header("Environment Lighting") ]
+    [Tooltip("Scene lighting rig. If left empty, the Director tries to find one active EnvironmentLightingController.")]
+    [SerializeField] private EnvironmentLightingController environmentLightingController;
+
     [Header("Runtime Lit Shader")]
     [Tooltip("Assign BA_NightParallax_Lit.shader here. If empty, the director tries Shader.Find.")]
     [SerializeField] private Shader litShaderOverride;
@@ -118,6 +122,8 @@ public class BackgroundSequenceDirector : MonoBehaviour
             return;
         }
 
+        ApplyEnvironmentLighting(profile);
+
         bool success = true;
         success &= ApplyLayer(background, profile.background, "Background");
         success &= ApplyLayer(layer1, profile.layer1, "Layer 1");
@@ -130,6 +136,36 @@ public class BackgroundSequenceDirector : MonoBehaviour
                 $"[BackgroundSequenceDirector] Applied environment profile '{profile.name}' and refreshed runtime rendering settings.",
                 this);
         }
+    }
+
+    private void ApplyEnvironmentLighting(EnvironmentProfile profile)
+    {
+        if (profile == null)
+            return;
+
+        if (environmentLightingController == null)
+            environmentLightingController = FindFirstObjectByType<EnvironmentLightingController>();
+
+        if (environmentLightingController == null)
+        {
+            if (profile.lightingSetup != null)
+            {
+                Debug.LogWarning(
+                    $"[BackgroundSequenceDirector] EnvironmentProfile '{profile.name}' has a Lighting Setup, but no EnvironmentLightingController is present in the active scene.",
+                    this);
+            }
+            return;
+        }
+
+        if (profile.lightingSetup == null)
+        {
+            Debug.LogWarning(
+                $"[BackgroundSequenceDirector] EnvironmentProfile '{profile.name}' has no Lighting Setup assigned. The previous scene lighting values remain active.",
+                this);
+            return;
+        }
+
+        environmentLightingController.ApplySetup(profile.lightingSetup);
     }
 
     private bool ApplyLayer(

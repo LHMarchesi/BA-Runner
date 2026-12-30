@@ -31,8 +31,7 @@ public class EnvironmentLayerConfig
 
 [CreateAssetMenu(
     fileName = "EnvironmentProfile",
-    menuName = "BA Runner/Environment Profile"
-)]
+    menuName = "BA Runner/Environment Profile")]
 public class EnvironmentProfile : ScriptableObject
 {
     [Header("Background")]
@@ -42,4 +41,8 @@ public class EnvironmentProfile : ScriptableObject
     public EnvironmentLayerConfig layer1 = new EnvironmentLayerConfig();
     public EnvironmentLayerConfig layer2 = new EnvironmentLayerConfig();
     public EnvironmentLayerConfig layer3 = new EnvironmentLayerConfig();
+
+    [Header("Environment Lighting")]
+    [Tooltip("Separate lighting preset for this level. Keeps light settings out of the layer configuration.")]
+    public EnvironmentLightingSetup lightingSetup;
 }

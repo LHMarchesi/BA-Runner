@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b7636be988b36a4d9c606ec183010f7, type: 3}
+  m_Name: EnvironmentLightingSetup
+  m_EditorClassIdentifier: Assembly-CSharp::EnvironmentLightingSetup
+  globalAmbient:
+    enabled: 1
+    color: {r: 0.25768358, g: 0.46893987, b: 0.8113208, a: 1}
+    intensity: 0.72
+  mainSunRay:
+    enabled: 1
+    color: {r: 0.30980393, g: 0.23921569, b: 0, a: 1}
+    intensity: 0.81
+    falloffIntensity: 0.5
+    shadowsEnabled: 1
+    shadowIntensity: 1
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 1
+    volumeIntensity: 0.15
+    volumetricShadowsEnabled: 1
+    shadowVolumeIntensity: 1
+    spotInnerRadius: 3603.1833
+    spotOuterRadius: 3609.0288
+    spotInnerAngle: 96.86674
+    spotOuterAngle: 96.86674
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  auxiliarSunRay01:
+    enabled: 1
+    color: {r: 0.9748427, g: 0.96420354, b: 0.54260105, a: 1}
+    intensity: 0.1
+    falloffIntensity: 0.5
+    shadowsEnabled: 1
+    shadowIntensity: 1
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 1
+    volumeIntensity: 0.15
+    volumetricShadowsEnabled: 1
+    shadowVolumeIntensity: 1
+    spotInnerRadius: 3603.1833
+    spotOuterRadius: 3609.0288
+    spotInnerAngle: 96.86674
+    spotOuterAngle: 96.86674
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  auxiliarSunRay02:
+    enabled: 1
+    color: {r: 0.9748427, g: 0.96420354, b: 0.54260105, a: 1}
+    intensity: 0.1
+    falloffIntensity: 0.5
+    shadowsEnabled: 1
+    shadowIntensity: 1
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 1
+    volumeIntensity: 0.15
+    volumetricShadowsEnabled: 1
+    shadowVolumeIntensity: 1
+    spotInnerRadius: 3603.1833
+    spotOuterRadius: 3609.0288
+    spotInnerAngle: 96.86674
+    spotOuterAngle: 96.86674
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  backgroundParallaxLayer:
+    enabled: 1
+    color: {r: 1, g: 0.97832286, b: 0.8522012, a: 1}
+    intensity: 1
+    falloffIntensity: 0
+    shadowsEnabled: 0
+    shadowIntensity: 0.75
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 0
+    volumeIntensity: 1
+    volumetricShadowsEnabled: 0
+    shadowVolumeIntensity: 0.75
+    spotInnerRadius: 430
+    spotOuterRadius: 1671
+    spotInnerAngle: 35
+    spotOuterAngle: 65
+    freeformFalloffSize: 0
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  nearParallaxLayer:
+    enabled: 1
+    color: {r: 1, g: 1, b: 1, a: 1}
+    intensity: 0.6
+    falloffIntensity: 0.5
+    shadowsEnabled: 1
+    shadowIntensity: 0.8
+    shadowSoftness: 0.25
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 0
+    volumeIntensity: 0.25
+    volumetricShadowsEnabled: 1
+    shadowVolumeIntensity: 0.75
+    spotInnerRadius: 430
+    spotOuterRadius: 1671
+    spotInnerAngle: 35
+    spotOuterAngle: 65
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  frontParallaxLayer:
+    enabled: 1
+    color: {r: 1, g: 0.91209614, b: 0.41194963, a: 1}
+    intensity: 1.2
+    falloffIntensity: 0.5
+    shadowsEnabled: 0
+    shadowIntensity: 0.75
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 0
+    volumeIntensity: 1
+    volumetricShadowsEnabled: 0
+    shadowVolumeIntensity: 0.75
+    spotInnerRadius: 430
+    spotOuterRadius: 1671
+    spotInnerAngle: 35
+    spotOuterAngle: 65
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  roadLight:
+    enabled: 1
+    color: {r: 1, g: 1, b: 1, a: 1}
+    intensity: 0.5
+    falloffIntensity: 0.5
+    shadowsEnabled: 0
+    shadowIntensity: 0.75
+    shadowSoftness: 0.3
+    shadowSoftnessFalloffIntensity: 0.5
+    volumetricEnabled: 0
+    volumeIntensity: 1
+    volumetricShadowsEnabled: 0
+    shadowVolumeIntensity: 0.75
+    spotInnerRadius: 430
+    spotOuterRadius: 1671
+    spotInnerAngle: 35
+    spotOuterAngle: 65
+    freeformFalloffSize: 0.5
+    overrideLocalTransform: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  overrideGlobalVolumeProfile: 1
+  globalVolumeProfile: {fileID: 11400000, guid: 157c5491fbeee324d85f6c9124b8b15e, type: 2}
+  globalVolumeWeight: 1
