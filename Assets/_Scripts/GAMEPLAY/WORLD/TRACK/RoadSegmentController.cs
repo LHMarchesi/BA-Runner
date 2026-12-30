@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Serialization;
 
 /// <summary>
@@ -30,6 +31,16 @@ public class RoadSegmentController : MonoBehaviour
     [FormerlySerializedAs("worldSpeedMultiplier")]
     [Tooltip("UV widths scrolled per unit of WorldSpeed. 0.5 matches the old BasicLateralMovement formula: CurrentWorldSpeed / 2.")]
     [SerializeField, Min(0f)] private float uvScrollRate = 0.5f;
+
+    [Header("Sorting Groups")]
+    [Tooltip("Adds one SortingGroup to each visual road segment root so its child SpriteRenderers stay together when compared with parallax meshes and traffic.")]
+    [SerializeField] private bool ensureSortingGroupOnSegments = true;
+    [Tooltip("Optional Sorting Layer override for road segment groups. Leave empty to inherit the existing group or first child Renderer layer.")]
+    [SerializeField] private string roadSortingLayerOverride = "Road";
+    [Tooltip("Offset added to the existing root/first-renderer sorting order.")]
+    [SerializeField] private int roadSortingOrderOffset = 0;
+    [Tooltip("Makes each road segment group sort independently of parent SortingGroups.")]
+    [SerializeField] private bool sortRoadSegmentsAtRoot = true;
 
     [Header("Segment Layout")]
     [SerializeField] private bool arrangeSegmentsOnStart = true;
@@ -184,6 +195,9 @@ public class RoadSegmentController : MonoBehaviour
                 renderers = renderers
             };
 
+            if (ensureSortingGroupOnSegments)
+                ConfigureSegmentSortingGroup(segment, renderers);
+
             GetProjectedBounds(state, horizontalAxis, out float min, out float max);
             state.width = max - min;
 
@@ -241,6 +255,55 @@ public class RoadSegmentController : MonoBehaviour
                 $"Expected world speed at current WorldSpeed={worldSpeed.CurrentWorldSpeed * uvScrollRate * referenceSegmentWidth:0.###} units/sec.",
                 this);
         }
+    }
+
+
+    private void ConfigureSegmentSortingGroup(Transform segmentRoot, Renderer[] childRenderers)
+    {
+        if (segmentRoot == null || childRenderers == null || childRenderers.Length == 0)
+            return;
+
+        SortingGroup sortingGroup = segmentRoot.GetComponent<SortingGroup>();
+        bool hadSortingGroup = sortingGroup != null;
+        if (sortingGroup == null)
+            sortingGroup = segmentRoot.gameObject.AddComponent<SortingGroup>();
+
+        int sortingLayerId = hadSortingGroup
+            ? sortingGroup.sortingLayerID
+            : childRenderers[0].sortingLayerID;
+        int sortingOrder = hadSortingGroup
+            ? sortingGroup.sortingOrder
+            : childRenderers[0].sortingOrder;
+
+        if (!string.IsNullOrWhiteSpace(roadSortingLayerOverride))
+        {
+            if (TryGetSortingLayerId(roadSortingLayerOverride, out int overrideId))
+                sortingLayerId = overrideId;
+            else
+                Debug.LogWarning(
+                    $"[RoadSegmentController] Sorting Layer '{roadSortingLayerOverride}' was not found. " +
+                    $"'{segmentRoot.name}' keeps its existing sorting layer.", segmentRoot);
+        }
+
+        sortingGroup.sortingLayerID = sortingLayerId;
+        sortingGroup.sortingOrder = sortingOrder + roadSortingOrderOffset;
+        sortingGroup.sortAtRoot = sortRoadSegmentsAtRoot;
+    }
+
+    private static bool TryGetSortingLayerId(string layerName, out int layerId)
+    {
+        SortingLayer[] layers = SortingLayer.layers;
+        for (int i = 0; i < layers.Length; i++)
+        {
+            if (layers[i].name == layerName)
+            {
+                layerId = layers[i].id;
+                return true;
+            }
+        }
+
+        layerId = 0;
+        return false;
     }
 
     private void ArrangeSegmentsFromCurrentLeftmost()

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Obelisco_2
-  m_Shader: {fileID: 4800000, guid: 23dc1b8a59a824f46a25dd718d77dabb, type: 3}
+  m_Shader: {fileID: 4800000, guid: b259840578d0a2f4db63c37281eef5f5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -31,6 +31,18 @@ Material:
         m_Texture: {fileID: 2800000, guid: 6d7e9361c78fa7c4caf92a857fb501d4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WindowMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
@@ -39,10 +51,21 @@ Material:
     - _Cutoff: 0.5
     - _EmissionStrength: 0
     - _EmissionThreshold: 0.75
+    - _EntryFadeFraction: 0.12
+    - _FadeFromRightEdge: 0
     - _Saturation: 0.65
+    - _WindowAnimationSpeed: 0.08
+    - _WindowDensity: 0.55
+    - _WindowEmission: 2
+    - _WindowFlicker: 0.035
+    - _WindowTransition: 0.18
     m_Colors:
     - _AmbientTint: {r: 0.039215688, g: 0.039215688, b: 0.039215688, a: 1}
     - _BaseColor: {r: 0.07350001, g: 0.100274995, b: 0.15, a: 1}
     - _EmissionColor: {r: 1, g: 0.65, b: 0.3, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _White: {r: 1, g: 1, b: 1, a: 1}
+    - _WindowColor: {r: 1, g: 0.72, b: 0.38, a: 1}
+    - _WindowGrid: {r: 128, g: 32, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

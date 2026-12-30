@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Lvl01-FrontLayer
-  m_Shader: {fileID: 4800000, guid: 23dc1b8a59a824f46a25dd718d77dabb, type: 3}
+  m_Shader: {fileID: 4800000, guid: b259840578d0a2f4db63c37281eef5f5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -28,12 +28,28 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _AlphaTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: a1889e6729d999047bd171257edf0af1, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: a1889e6729d999047bd171257edf0af1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 4728865d5f5ae2f4badc8b7516a447c9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WindowMask:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -51,12 +67,20 @@ Material:
     - _DstBlendAlpha: 10
     - _EmissionStrength: 0.25
     - _EmissionThreshold: 0.75
+    - _EnableExternalAlpha: 0
+    - _EntryFadeFraction: 0.12
+    - _FadeFromRightEdge: 0
     - _QueueOffset: 0
     - _SampleGI: 0
     - _Saturation: 0.7
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
     - _Surface: 1
+    - _WindowAnimationSpeed: 0.08
+    - _WindowDensity: 0.55
+    - _WindowEmission: 2
+    - _WindowFlicker: 0.035
+    - _WindowTransition: 0.18
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
     m_Colors:
@@ -64,6 +88,11 @@ Material:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 0.6392157, g: 0.6627451, b: 0.72156864, a: 1}
     - _EmissionColor: {r: 1, g: 0.65, b: 0.3, a: 1}
+    - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _White: {r: 1, g: 1, b: 1, a: 1}
+    - _WindowColor: {r: 1, g: 0.72, b: 0.38, a: 1}
+    - _WindowGrid: {r: 128, g: 32, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &7547298004963698631

@@ -19,24 +19,28 @@ MonoBehaviour:
     loopMaterials: 1
     speed: 0.1
     direction: 0
+    shadowProfile: {fileID: 0}
   layer1:
     materials:
     - {fileID: 2100000, guid: 86e4d22d763826e4f860939759ef2581, type: 2}
     startingMaterialIndex: 0
     loopMaterials: 1
-    speed: 1
+    speed: 1.3
     direction: 0
+    shadowProfile: {fileID: 11400000, guid: 2b9e556486f1eb741a895397926490b0, type: 2}
   layer2:
     materials:
     - {fileID: 2100000, guid: 7e5f88ae24183564b9bc65189f94561e, type: 2}
     startingMaterialIndex: 0
     loopMaterials: 1
-    speed: 0.6
+    speed: 0.5
     direction: 0
+    shadowProfile: {fileID: 11400000, guid: 58c2b1e59a3e3484a8ca43980b99ebb2, type: 2}
   layer3:
     materials:
     - {fileID: 2100000, guid: ffbea047f9925bd4fb81f3b7b3dcfd65, type: 2}
     startingMaterialIndex: 0
     loopMaterials: 1
-    speed: 0.4
+    speed: 0.3
     direction: 0
+    shadowProfile: {fileID: 0}

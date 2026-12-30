@@ -177,6 +177,8 @@ GameObject:
   - component: {fileID: 7846418602798210480}
   - component: {fileID: 7502237706231732570}
   - component: {fileID: -218450829169210348}
+  - component: {fileID: -6832168412297132585}
+  - component: {fileID: -3335548784079217974}
   m_Layer: 5
   m_Name: LaneChangerDown
   m_TagString: Untagged
@@ -231,3 +233,75 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05d40db2579bf6f4f80fcf0a091bc802, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChangingLaneBehavior
+--- !u!114 &-6832168412297132585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4691921660047537743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe5a9144417fd6943b526c86d0adc29e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SortingGroupAutoSetup
+  inheritFromLaneHierarchy: 1
+  fallbackSortingLayerName: Lane_Front
+  fallbackSortingOrder: 0
+  sortingOrderOffset: 0
+  sortAtRoot: 1
+--- !u!114 &-3335548784079217974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4691921660047537743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db70e0ea77f5ac47a8f4565a9406397, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.ShadowCaster2D
+  m_ShadowGroup: 0
+  m_Priority: 0
+  m_ComponentVersion: 5
+  m_HasRenderer: 0
+  m_UseRendererSilhouette: 1
+  m_CastsShadows: 1
+  m_SelfShadows: 0
+  m_AlphaCutoff: 0.1
+  m_ApplyToSortingLayers: 35f5ecd949862f14f75de196adf96dad85ebdeee
+  m_ShapePath:
+  - {x: -69.55908, y: -36.86621, z: 0}
+  - {x: -71.446655, y: 25.897125, z: 0}
+  - {x: -48.98816, y: 43.11087, z: 0}
+  - {x: 10.469116, y: 43.161865, z: 0}
+  - {x: 34.713135, y: 19.285095, z: 0}
+  - {x: 69.92627, y: 7.84671, z: 0}
+  - {x: 71.76294, y: -36.49884, z: 0}
+  m_ShapePathHash: -1337591913
+  m_InstanceId: 0
+  m_ShadowShape2DComponent: {fileID: 0}
+  m_ShadowShape2DProvider:
+    rid: -2
+  m_ShadowCastingSource: 1
+  m_ShadowMesh:
+    m_Mesh: {fileID: 0}
+    m_LocalBounds:
+      m_Center: {x: 0.15814209, y: 3.1478271, z: 0}
+      m_Extent: {x: 71.6048, y: 40.014038, z: 0}
+    m_EdgeProcessing: 1
+    m_TrimEdge: 0
+    m_FlipX: 0
+    m_FlipY: 0
+    m_InitialTrim: 0
+  m_CastingOption: 1
+  m_PreviousTrimEdge: 0
+  m_PreviousEdgeProcessing: 1
+  m_PreviousShadowCastingSource: 1
+  m_PreviousShadowShape2DSource: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class MultiTypePool : MonoBehaviour
 {
@@ -36,6 +37,11 @@ public class MultiTypePool : MonoBehaviour
     private Obstacle CreateNew(ObstacleConfig config, WorldSpeed worldSpeed)
     {
         Obstacle instance = Instantiate(config.prefab, transform);
+
+        // Ensure pooled obstacle roots are ready to be sorted as one visual unit.
+        // SpawnManager assigns the final lane-specific Sorting Layer/order just before activation.
+        if (instance.GetComponent<SortingGroup>() == null)
+            instance.gameObject.AddComponent<SortingGroup>();
 
         // Instantiate() preserves the prefab's active state and invokes OnEnable.
         // Disable it before Initialize so prewarming never starts obstacle behaviors.
